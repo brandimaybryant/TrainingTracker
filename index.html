@@ -30,16 +30,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 input,select{font:inherit;color:var(--fg);background:#f4f6fc;border:1px solid transparent;border-radius:var(--r-in);padding:10px 12px;width:100%}
 label.f{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
 
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:var(--r-pill);
-  box-shadow:0 10px 30px rgba(60,80,140,.18);padding:8px;display:flex;gap:4px;z-index:5}
-nav button{height:46px;min-width:46px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;color:var(--mut);font-weight:600;font-size:14px}
-nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-nav button span{display:none}
-nav button.on{background:var(--acc);color:#fff;padding:0 18px}
-nav button.on span{display:inline}
-nav button.go{background:var(--fg);color:#fff;min-width:52px}
-nav button.go.on{background:var(--acc)}
-
+.navwrap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100vw - 28px),420px);height:68px;z-index:5;
+  filter:drop-shadow(0 4px 14px rgba(40,55,110,.16))}
+.goo{position:absolute;inset:0;filter:url(#goo)}
+.goo .bar{position:absolute;left:0;right:0;bottom:0;height:68px;background:#fff;border-radius:34px}
+.slot{position:absolute;left:0;top:0;width:20%;height:100%;transition:transform .42s cubic-bezier(.5,1.35,.45,1);will-change:transform}
+.goo .slot{overflow:visible}
+.goo .bump{position:absolute;left:50%;bottom:0;width:80px;height:80px;margin-left:-40px;margin-bottom:22px;background:#fff;border-radius:50%}
+.disc{position:absolute;left:50%;bottom:0;width:58px;height:58px;margin-left:-29px;margin-bottom:34px;background:var(--acc);border-radius:50%;box-shadow:0 5px 12px rgba(91,132,214,.35)}
+nav{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{position:relative;height:100%;color:var(--mut);font-weight:600;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+nav button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .42s cubic-bezier(.5,1.35,.45,1),stroke .2s}
+nav button span{position:absolute;bottom:9px;opacity:0;transition:opacity .2s}
+nav button.on{color:#fff}
+nav button.on svg{transform:translateY(-22px)}
+nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
+@media (prefers-reduced-motion:reduce){.slot,nav button svg{transition:none}}
 .day{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .day:first-of-type{border-top:0;padding-top:2px}
 .dn{font-weight:700;font-size:15px;color:var(--mut)}
@@ -80,6 +86,9 @@ nav button.go.on{background:var(--acc)}
 .acc>summary,.ahead{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 2px;cursor:pointer;min-height:52px}
 .acc>summary::-webkit-details-marker{display:none}
 .acc .dn{width:42px}
+.acc.today>summary{background:var(--acc-soft);border-radius:16px;padding-left:12px;padding-right:12px;margin:3px -10px}
+.acc.today .dn{color:var(--acc)}
+.acc.today .tagnow{font-size:12px;font-weight:700;color:var(--acc)}
 .acc .cnt{color:var(--mut);font-size:13px}
 .chev{width:20px;height:20px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;flex:none}
 .acc[open]>summary .chev,.ahead.open .chev{transform:rotate(180deg)}
@@ -89,7 +98,7 @@ nav button.go.on{background:var(--acc)}
 .edday .tog{display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-height:44px}
 .edday select{width:auto;min-width:118px}
 .edday .body{padding:2px 0 14px}
-.fab{position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ok);color:#fff;
+.fab{position:fixed;right:18px;bottom:calc(110px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ok);color:#fff;
   display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(27,34,64,.16);z-index:6}
 .fab svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .fab[disabled]{opacity:.7}
@@ -103,13 +112,15 @@ nav button.go.on{background:var(--acc)}
 .hint{font-size:13px;color:var(--mut);margin-top:3px}
 .hint b{color:var(--acc);font-weight:600}
 .plain{color:var(--acc);font-weight:600;font-size:14px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
 .toast.err{background:var(--bad)}
 .soon{text-align:center;padding:40px 10px;color:var(--mut)}
 .demo{background:#fff3cf;color:#6a5200;border-radius:14px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 </style></head><body>
 <div id="app"></div>
-<nav id="nav"></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="goo" x="-10%" y="-60%" width="120%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs></svg>
+<div class="navwrap"><div class="goo"><div class="bar"></div><div class="slot" id="bumpslot"><div class="bump"></div></div></div>
+<div class="slot" id="discslot" style="pointer-events:none"><div class="disc"></div></div><nav id="nav"></nav></div>
 <div id="over"></div>
 <div id="toast" class="toast hide"></div>
 
@@ -171,14 +182,23 @@ function toRows(days,vf,note){
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 const NAV=[
  ['home','Home','<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
- ['progress','Progress','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'],
- ['train','Plan','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
- ['habits','Habits','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'],
- ['food','Food','<path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M17 3c-2 2-3 5-3 8h3v10"/>']
+ ['progress','Progress','<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'],
+ ['train','Train','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
+ ['habits','Habits','<path d="M2.5 7H6M9.5 7h5M18 7h3.5"/><rect x="6" y="2.8" width="3.5" height="7.2" rx="1.75"/><rect x="14.5" y="2.8" width="3.5" height="7.2" rx="1.75"/><path d="M4 13l2 2 3.5-4M13.5 13l2 2 3.5-4M4 19.2l2 2 3.5-4"/><rect x="13.8" y="17" width="5.4" height="4.8" rx=".6"/>'],
+ ['food','Food','<path d="M15.4 15.63a7.875 6 135 1 1 6.23-6.23 4.5 3.43 135 0 0-6.23 6.23"/><path d="m8.29 12.71-2.6 2.6a2.5 2.5 0 1 0-1.65 4.65A2.5 2.5 0 1 0 8.7 18.3l2.59-2.59"/>']
 ];
+let navBuilt=false;
 function drawNav(){
-  $('#nav').innerHTML=NAV.map(([id,l,p])=>`<button data-t="${id}" class="${S.tab===id?'on':''} ${id==='train'?'go':''}" aria-label="${l}"><svg viewBox="0 0 24 24">${p}</svg><span>${l}</span></button>`).join('');
-  $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;S.view='week';S.draft=null;draw()};
+  const nav=$('#nav');
+  if(!navBuilt){
+    nav.innerHTML=NAV.map(([id,l,p])=>`<button data-t="${id}" aria-label="${l}"><svg viewBox="0 0 24 24">${p}</svg><span>${l}</span></button>`).join('');
+    nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;S.view='week';S.draft=null;S.sess=null;draw()};
+    navBuilt=true;
+  }
+  const idx=NAV.findIndex(n=>n[0]===S.tab);
+  nav.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===idx);b.setAttribute('aria-current',i===idx?'page':'false')});
+  const t='translateX('+(idx*100)+'%)';
+  $('#bumpslot').style.transform=t;$('#discslot').style.transform=t;
 }
 function draw(){
   drawNav();
@@ -205,11 +225,11 @@ function drawWeek(){
   a.innerHTML=`${HAS_GAS?'':'<div class="demo">Demo data, not connected to your Sheet</div>'}
   <h1>Training plan</h1><p class="sub">Plan since ${esc(vf)}${nextV?` · next version starts ${esc(nextV)}`:''}</p>
   <div class="card" style="padding:10px 16px"><div class="row" style="margin:4px 0"><h2 style="margin:0">Your week</h2><span class="sp"></span><button class="btn sm ghost" id="ed">Edit plan</button></div>
-  ${dayOrder().map(w=>{const d=days[w],n=d.items.length;return `<details class="acc"><summary><span class="dn ${w===t?'today':''}">${DAYS[w]}</span><span class="tag ${d.type==='Rest'?'rest':''}" style="margin:0">${esc(d.type)}</span><span class="sp"></span>${n?`<span class="cnt">${n} exercise${n>1?'s':''}</span>`:''}${CHEV}</summary>
+  ${dayOrder().map(w=>{const d=days[w],n=d.items.length;return `<details class="acc ${w===t?'today':''}"><summary><span class="dn ${w===t?'today':''}">${DAYS[w]}</span><span class="tag ${d.type==='Rest'?'rest':''}" style="margin:0">${esc(d.type)}</span><span class="sp"></span>${w===t?'<span class="tagnow">Today</span>':''}${n?`<span class="cnt">${n} exercise${n>1?'s':''}</span>`:''}${CHEV}</summary>
     <div class="body">${n?d.items.map(it=>`<div class="ex"><span>${esc(it.exercise)}</span><span class="d">${esc(setLine(it))}</span></div>`).join(''):'<p class="m" style="margin:0">Nothing planned.</p>'}</div></details>`}).join('')}</div>
   ${vs.length>1?`<div class="card"><h2>Plan history</h2>${[...vs].reverse().map(v=>{const n=S.plan.find(r=>d10(r.valid_from)===v&&r.version_note);return `<div class="ex"><span>${esc(v)}</span><span class="d" style="white-space:normal;text-align:right">${esc(n?n.version_note:'')}</span></div>`}).join('')}</div>`:''}`;
   $('#ed').onclick=()=>startEdit(vf);
-  setFab({pill:true,label:"Let's go",html:'<svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>Let\'s go',fn:startSession});
+  setFab({pill:true,label:'Start Workout',html:'<svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>Start Workout',fn:startSession});
 }
 
 /* ============ plan editor ============ */
