@@ -147,6 +147,21 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 .switch.on{background:var(--acc)}
 .switch.on::after{transform:translateX(20px)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.stats>div{background:#f1f4fb;border-radius:16px;padding:10px 4px}
+.stats b{display:block;font-size:19px;letter-spacing:-.3px}
+.stats span{font-size:12px;color:var(--mut)}
+.chips2{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
+.lrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.lrow:first-of-type{border-top:0}
+.lrow .d{color:var(--mut);font-size:14px;text-align:right}
+.pb{display:flex;gap:5px;align-items:flex-end;margin-top:14px}
+.pb>div{flex:1;text-align:center;font-size:10.5px;color:var(--mut);line-height:1.15}
+.pb .track{height:130px;border-radius:999px;background:#e8edfa;position:relative;overflow:hidden;margin-bottom:6px}
+.pb .fill{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:999px}
+.pb .fill.over{background:var(--ok)}
+.pb .n{display:block;font-size:12px;font-weight:700;color:var(--fg);margin-bottom:3px}
+.pb .cur .track{box-shadow:0 0 0 3px var(--acc-soft)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
 .toast.err{background:var(--bad)}
 .soon{text-align:center;padding:40px 10px;color:var(--mut)}
@@ -185,7 +200,7 @@ const SETS=[1,2,3,4,5], REPS=['4 - 6','6 - 8','8 - 10','8 - 12','12 - 15','15 - 
 const isTimed=t=>/Cardio|Yoga/.test(t);
 const toast=(msg,err)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(err?' err':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200)};
 
-const S={tab:'train', view:'week', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null};
+const S={tab:'train', view:'week', pv:'weight', prange:'12w', pex:'', pmetric:'', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null};
 
 /* ============ data model: plan versions ============ */
 function weekStart(){
@@ -244,7 +259,8 @@ function draw(){
   if(!S.loaded){a.innerHTML='<p class="sub">Loading…</p>';return}
   if(S.tab==='train') return S.view==='edit'?drawEditor():S.view==='log'?drawLog():drawWeek();
   if(S.tab==='home') return S.hview==='settings'?drawSettings():drawHome();
-  const names={progress:'Progress',habits:'Habits',food:'Food diary'};
+  if(S.tab==='progress') return drawProgress();
+  const names={habits:'Habits',food:'Food diary'};
   a.innerHTML=`<h1>${names[S.tab]}</h1><div class="soon">Coming in a later step.</div>`;
 }
 
@@ -659,6 +675,115 @@ function drawSettings(){
   $('#skc').onchange=async e=>{const v=num(e.target.value);if(e.target.value.trim()!==''&&(v===''||v<500||v>10000)){toast('Enter calories between 500 and 10000',true);return}
     if(String(v)!==kc)await save('kcal_goal',v===''?'':v)};
   a.querySelectorAll('.switch').forEach(b=>b.onclick=async()=>{await save('widget_'+b.dataset.w,b.classList.contains('on')?'0':'1');drawSettings()});
+}
+
+
+/* ============ Progress ============ */
+const RANGES=[['4w','4 weeks',28],['12w','12 weeks',84],['6m','6 months',183],['all','All',99999]];
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return iso(x)};
+const fmtLong=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:d.slice(0,4)===today().slice(0,4)?undefined:'numeric'});
+const r1=v=>Math.round(v*10)/10;
+function seg(id,items,cur){return `<div class="seg" id="${id}" style="margin:6px 0 14px">${items.map(i=>`<button data-v="${i[0]}" class="${i[0]===cur?'on':''}">${esc(i[1])}</button>`).join('')}</div>`}
+function drawProgress(){
+  const a=$('#app');
+  a.innerHTML=`<h1>Progress</h1>${seg('pseg',[['weight','Weight'],['lifts','Lifts'],['weeks','Weeks']],S.pv)}<div id="pbody"></div>`;
+  $('#pseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.pv=b.dataset.v;drawProgress()};
+  const body=$('#pbody');
+  if(S.pv==='weight')body.innerHTML=progWeight();
+  else if(S.pv==='lifts')body.innerHTML=progLifts();
+  else body.innerHTML=progWeeks();
+  bindProgress();
+}
+function bindProgress(){
+  const rg=$('#prange');if(rg)rg.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.prange=b.dataset.v;drawProgress()};
+  const ex=$('#pex');if(ex)ex.onchange=()=>{S.pex=ex.value;S.pmetric='';drawProgress()};
+  const mt=$('#pmet');if(mt)mt.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.pmetric=b.dataset.v;drawProgress()};
+}
+function emptyCard(msg){return `<div class="card"><p class="m" style="margin:0">${msg}</p></div>`}
+
+function progWeight(){
+  const all=weightPoints();
+  if(!all.length)return emptyCard('No weight entries yet. Add your first with the + button on Home.');
+  const days=RANGES.find(r=>r[0]===S.prange)[2], cut=addDays(today(),-days);
+  let pts=all.filter(p=>p.date>=cut);
+  if(!pts.length)pts=all.slice(-1);
+  const first=pts[0],last=pts[pts.length-1],low=pts.reduce((m,p)=>p.v<m.v?p:m,pts[0]);
+  const ch=r1(last.v-first.v);
+  const list=all.slice(-10).reverse().map((p,i,arr)=>{const prev=arr[i+1];return `<div class="lrow"><span>${esc(fmtLong(p.date))}</span><span class="d"><b style="color:var(--fg)">${p.v} kg</b>${prev?` &nbsp;${r1(p.v-prev.v)>0?'+':''}${r1(p.v-prev.v)}`:''}</span></div>`}).join('');
+  return `<div class="card"><div class="chips2" id="prange">${RANGES.map(r=>`<button class="chip ${r[0]===S.prange?'on':''}" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>
+    ${lineChart(pts,{label:'Weight over time',h:190})}
+    <div class="stats"><div><b>${last.v}</b><span>Now (kg)</span></div><div><b>${ch>0?'+':''}${ch}</b><span>Change (kg)</span></div><div><b>${low.v}</b><span>Lowest (kg)</span></div></div></div>
+    <div class="card"><h2>Entries</h2>${list}</div>`;
+}
+
+/* per-session metrics by exercise kind */
+const METRICS={
+  weights:[['top','Top weight','kg'],['vol','Volume','kg']],
+  bodyweight:[['reps','Total reps',''],['best','Best set','reps']],
+  cardio:[['dist','Distance','km'],['dur','Duration','min']],
+  timed:[['dur','Duration','min']]
+};
+function sessionsFor(name){
+  const by={};
+  S.log.filter(r=>r.exercise===name).forEach(r=>{(by[d10(r.date)]=by[d10(r.date)]||[]).push(r)});
+  return Object.keys(by).sort().map(d=>{
+    const rows=by[d].sort((a,b)=>Number(a.set_no)-Number(b.set_no));
+    let top=0,vol=0,reps=0,best=0,dur=0,dist=0;
+    rows.forEach(r=>{const rp=num(r.reps),kg=num(r.kg),du=num(r.duration_min),di=num(r.distance_km);
+      if(rp!==''){reps+=rp;best=Math.max(best,rp);if(kg!==''){top=Math.max(top,kg);vol+=rp*kg}}
+      else if(kg!==''&&du===''&&di==='')top=Math.max(top,kg); // timed core values stored in kg
+      if(du!=='')dur+=du;if(di!=='')dist+=di});
+    return {date:d,rows:rows,top:top,vol:r1(vol),reps:reps,best:best,dur:r1(dur),dist:r1(dist)};
+  });
+}
+function progLifts(){
+  const last={};S.log.forEach(r=>{const d=d10(r.date);if(r.exercise&&(!last[r.exercise]||d>last[r.exercise]))last[r.exercise]=d});
+  const names=Object.keys(last).sort((a,b)=>last[b]<last[a]?-1:last[b]>last[a]?1:a.localeCompare(b));
+  if(!names.length)return emptyCard('No sessions logged yet. Your lifts will chart here after your first workout.');
+  if(!S.pex||!names.includes(S.pex))S.pex=names[0];
+  const kind=kindOf(S.pex,''),mets=METRICS[kind]||METRICS.weights;
+  if(!mets.some(m=>m[0]===S.pmetric))S.pmetric=mets[0][0];
+  const met=mets.find(m=>m[0]===S.pmetric);
+  const ses=sessionsFor(S.pex),pts=ses.filter(x=>x[S.pmetric]>0).map(x=>({date:x.date,v:x[S.pmetric]}));
+  const unit=met[2]?' '+met[2]:'';
+  let stats='';
+  if(pts.length){
+    const f=pts[0],l=pts[pts.length-1],best=pts.reduce((m,p)=>p.v>m.v?p:m,pts[0]);
+    const pc=f.v?Math.round((l.v-f.v)/f.v*100):0;
+    stats=`<div class="stats"><div><b>${l.v}</b><span>Latest${unit}</span></div><div><b>${best.v}</b><span>Best${unit}</span></div><div><b>${f.v?(pc>0?'+':'')+pc+'%':'–'}</b><span>Since first</span></div></div>`;
+  }
+  const sum=x=>{
+    if(kind==='cardio'||kind==='timed'){const p=[];if(x.dur)p.push(x.dur+' min');if(x.dist)p.push(x.dist+' km');return p.join(' · ')||'–'}
+    return x.rows.filter(r=>r.reps!==''||r.kg!=='').map(r=>`${r.reps===''?'?':r.reps}${num(r.kg)?' × '+r.kg:''}`).join(', ')||'–';
+  };
+  const list=ses.slice(-8).reverse().map(x=>`<div class="lrow"><span>${esc(fmtLong(x.date))}</span><span class="d">${esc(sum(x))}</span></div>`).join('');
+  return `<div class="card"><label class="f" for="pex">Exercise</label>
+    <select id="pex">${names.map(n=>`<option ${n===S.pex?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    ${mets.length>1?`<div class="chips2" id="pmet" style="margin-top:12px">${mets.map(m=>`<button class="chip ${m[0]===S.pmetric?'on':''}" data-v="${m[0]}">${m[1]}</button>`).join('')}</div>`:`<div class="m" style="margin-top:10px">${met[1]}</div>`}
+    ${pts.length?lineChart(pts,{label:esc(S.pex)+' over time',h:190}):'<p class="m">Nothing recorded for this measure yet.</p>'}${stats}</div>
+    <div class="card"><h2>Recent sessions</h2>${list}</div>`;
+}
+
+function progWeeks(){
+  const ws=weekStart(),now=new Date(),back=(now.getDay()-ws+7)%7;
+  const cur=iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-back));
+  const weeks=[];for(let i=11;i>=0;i--)weeks.push(addDays(cur,-7*i));
+  const sess=new Set(S.log.map(r=>d10(r.date)+'|'+r.session_type));
+  let tot=0,totPl=0;
+  const cols=weeks.map((w,i)=>{
+    let done=0,planned=0;
+    const ds=new Set();sess.forEach(x=>{const d=x.split('|')[0];if(d>=w&&d<=addDays(w,6))ds.add(x)});done=ds.size;
+    for(let k=0;k<7;k++){const d=addDays(w,k),vf=versionInForce(d);if(vf){const t=planFor(vf)[new Date(d+'T12:00:00').getDay()].type;if(t!=='Rest'&&d<=today())planned++}}
+    const fullPlanned=(()=>{let p=0;for(let k=0;k<7;k++){const d=addDays(w,k),vf=versionInForce(d);if(vf&&planFor(vf)[new Date(d+'T12:00:00').getDay()].type!=='Rest')p++}return p})();
+    tot+=done;totPl+=fullPlanned;
+    const target=fullPlanned||Math.max(done,1),pct=Math.min(100,Math.round(done/target*100));
+    const dt=new Date(w+'T12:00:00'),mon=dt.toLocaleDateString('en-GB',{month:'short'}),prevMon=i?new Date(weeks[i-1]+'T12:00:00').toLocaleDateString('en-GB',{month:'short'}):'';
+    return `<div class="${w===cur?'cur':''}"><span class="n">${done||''}</span><div class="track"><div class="fill ${done>target?'over':''}" style="height:${pct}%;${pct===0?'display:none':''}"></div></div>${dt.getDate()}<br>${mon!==prevMon?mon:'&nbsp;'}</div>`;
+  }).join('');
+  const thisDone=(()=>{const ds=new Set();sess.forEach(x=>{const d=x.split('|')[0];if(d>=cur&&d<=addDays(cur,6))ds.add(x)});return ds.size})();
+  return `<div class="card"><h2>Sessions per week</h2><p class="m" style="margin:-4px 0 0">Filled bar = sessions done compared with your plan. Last 12 weeks.</p>
+    <div class="pb">${cols}</div>
+    <div class="stats"><div><b>${thisDone}</b><span>This week</span></div><div><b>${r1(tot/12)}</b><span>Weekly average</span></div><div><b>${tot}</b><span>Last 12 weeks</span></div></div></div>`;
 }
 
 /* ============ boot ============ */
