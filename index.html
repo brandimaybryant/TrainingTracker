@@ -43,7 +43,7 @@ nav button{position:relative;height:100%;color:var(--mut);font-weight:600;font-s
 nav button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .42s cubic-bezier(.5,1.35,.45,1),stroke .2s}
 nav button span{position:absolute;bottom:9px;opacity:0;transition:opacity .2s}
 nav button.on{color:#fff}
-nav button.on svg{transform:translateY(-22px)}
+nav button.on svg{transform:translateY(-29px)}
 nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 @media (prefers-reduced-motion:reduce){.slot,nav button svg{transition:none}}
 .day{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -184,7 +184,7 @@ const NAV=[
  ['home','Home','<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
  ['progress','Progress','<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'],
  ['train','Train','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
- ['habits','Habits','<path d="M2.5 7H6M9.5 7h5M18 7h3.5"/><rect x="6" y="2.8" width="3.5" height="7.2" rx="1.75"/><rect x="14.5" y="2.8" width="3.5" height="7.2" rx="1.75"/><path d="M4 13l2 2 3.5-4M13.5 13l2 2 3.5-4M4 19.2l2 2 3.5-4"/><rect x="13.8" y="17" width="5.4" height="4.8" rx=".6"/>'],
+ ['habits','Habits','<g stroke-width="2.5"><path d="M2.5 5.5l4 4M6.5 5.5l-4 4"/><circle cx="18.5" cy="5" r="2.3"/><path d="M7.5 21.5c-1.8-5.2 1.2-9.6 6.6-12"/><polyline points="10.4 8.2 14.4 8.4 13.8 12.2"/><path d="M17 17l4 4M21 17l-4 4"/></g>'],
  ['food','Food','<path d="M15.4 15.63a7.875 6 135 1 1 6.23-6.23 4.5 3.43 135 0 0-6.23 6.23"/><path d="m8.29 12.71-2.6 2.6a2.5 2.5 0 1 0-1.65 4.65A2.5 2.5 0 1 0 8.7 18.3l2.59-2.59"/>']
 ];
 let navBuilt=false;
