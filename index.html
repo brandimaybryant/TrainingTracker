@@ -45,7 +45,7 @@ nav button{position:relative;height:100%;color:var(--mut);font-weight:600;font-s
 nav button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .42s cubic-bezier(.5,1.35,.45,1),stroke .2s}
 nav button span{position:absolute;bottom:9px;opacity:0;transition:opacity .2s}
 nav button.on{color:#fff}
-nav button.on svg{transform:translateY(-29px)}
+nav button.on svg{transform:translateY(-29px) scale(1.3)}
 nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 @media (prefers-reduced-motion:reduce){.slot,nav button svg{transition:none}}
 .day{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -114,6 +114,29 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .hint{font-size:13px;color:var(--mut);margin-top:3px}
 .hint b{color:var(--acc);font-weight:600}
 .plain{color:var(--acc);font-weight:600;font-size:14px}
+.roundbtn{width:48px;height:48px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
+.roundbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.big{font-size:40px;font-weight:700;letter-spacing:-1px;line-height:1}
+.unit{font-size:15px;color:var(--mut);font-weight:600;margin-left:4px;letter-spacing:0}
+.plus{width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;font-size:26px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.chart{display:block;width:100%;height:auto;margin-top:8px}
+.weekdots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center}
+.wd{font-size:12px;color:var(--mut);font-weight:600}
+.wd .dot{width:30px;height:30px;border-radius:50%;margin:6px auto 4px;border:2px solid #d4dcf2;display:flex;align-items:center;justify-content:center}
+.wd .dot.done{background:var(--acc);border-color:var(--acc)}
+.wd .dot.rest{border:0;background:#eef1f9;width:12px;height:12px;margin:15px auto 11px}
+.wd .dot.now{box-shadow:0 0 0 3px var(--acc-soft)}
+.wd.today{color:var(--acc)}
+.wd .dot svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.setrow2{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.setrow2:first-of-type{border-top:0}
+.setrow2 .sp b{display:block;font-size:15px}
+.setrow2 input{width:110px;text-align:right}
+.setrow2 select{width:auto}
+.switch{width:50px;height:30px;border-radius:15px;background:#d4dcf2;position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch.on{background:var(--acc)}
+.switch.on::after{transform:translateX(20px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
 .toast.err{background:var(--bad)}
 .soon{text-align:center;padding:40px 10px;color:var(--mut)}
@@ -151,7 +174,7 @@ const SETS=[1,2,3,4,5], REPS=['4 - 6','6 - 8','8 - 10','8 - 12','12 - 15','15 - 
 const isTimed=t=>/Cardio|Yoga/.test(t);
 const toast=(msg,err)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(err?' err':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200)};
 
-const S={tab:'train', view:'week', plan:[], ex:[], settings:[], log:[], sess:null, loaded:false, err:null, draft:null};
+const S={tab:'train', view:'week', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null};
 
 /* ============ data model: plan versions ============ */
 function weekStart(){
@@ -194,7 +217,7 @@ function drawNav(){
   const nav=$('#nav');
   if(!navBuilt){
     nav.innerHTML=NAV.map(([id,l,p])=>`<button data-t="${id}" aria-label="${l}"><svg viewBox="0 0 24 24">${p}</svg><span>${l}</span></button>`).join('');
-    nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;S.view='week';S.draft=null;S.sess=null;draw()};
+    nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;S.hview='main';S.view='week';S.draft=null;S.sess=null;draw()};
     navBuilt=true;
   }
   const idx=NAV.findIndex(n=>n[0]===S.tab);
@@ -209,7 +232,8 @@ function draw(){
   if(S.err){a.innerHTML=`<div class="card"><h2>Could not load</h2><p class="m">${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`;$('#retry').onclick=boot;return}
   if(!S.loaded){a.innerHTML='<p class="sub">Loading…</p>';return}
   if(S.tab==='train') return S.view==='edit'?drawEditor():S.view==='log'?drawLog():drawWeek();
-  const names={home:'Home',progress:'Progress',habits:'Habits',food:'Food diary'};
+  if(S.tab==='home') return S.hview==='settings'?drawSettings():drawHome();
+  const names={progress:'Progress',habits:'Habits',food:'Food diary'};
   a.innerHTML=`<h1>${names[S.tab]}</h1><div class="soon">Coming in a later step.</div>`;
 }
 
@@ -526,12 +550,112 @@ async function saveSession(){
   }catch(e){X.busy=false;logFab();toast('Could not save: '+(e.message||e),true)}
 }
 
+
+/* ============ settings (versioned, newest valid_from <= today wins) ============ */
+function getSetting(key,def,date){
+  date=date||today();
+  const rows=S.settings.map((r,i)=>({r:r,i:i})).filter(x=>x.r.key===key&&d10(x.r.valid_from)<=date)
+    .sort((a,b)=>d10(a.r.valid_from)<d10(b.r.valid_from)?-1:d10(a.r.valid_from)>d10(b.r.valid_from)?1:a.i-b.i);
+  return rows.length?String(rows[rows.length-1].r.value):def;
+}
+async function putSetting(key,value){
+  await store.append('Settings',[{key:key,value:value,valid_from:today(),created_at:today()}]);
+  S.settings=await store.read('Settings');
+}
+const widgetOn=k=>getSetting('widget_'+k,'1')!=='0';
+
+/* ============ chart module (fixed guidelines) ============
+   Line: 2.5px accent stroke, round joins; soft area fill; 3 light gridlines; grey 11px labels;
+   last point = filled dot with white ring. Single point = dot only. */
+function lineChart(pts,opt){
+  opt=opt||{};const W=320,H=opt.h||150,L=34,R=10,T=10,B=24;
+  if(!pts.length)return '';
+  const xs=pts.map(p=>new Date(p.date+'T12:00:00').getTime());
+  let x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);if(x1===x0){x0-=864e5*3;x1+=864e5*3}
+  let lo=Math.min.apply(null,pts.map(p=>p.v)),hi=Math.max.apply(null,pts.map(p=>p.v));
+  const span=Math.max(hi-lo,1),padv=span*0.25;lo=Math.floor((lo-padv)*2)/2;hi=Math.ceil((hi+padv)*2)/2;
+  const X=t=>L+(t-x0)/(x1-x0)*(W-L-R), Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  const grid=[0,.5,1].map(f=>{const v=lo+(hi-lo)*f,y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e6eaf6" stroke-width="1"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#6b7490">${Math.round(v*10)/10}</text>`}).join('');
+  const P=pts.map((p,i)=>[X(xs[i]),Y(p.v)]);
+  const line=P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const area=P.length>1?`<path d="${line} L${P[P.length-1][0].toFixed(1)} ${H-B} L${P[0][0].toFixed(1)} ${H-B} Z" fill="#5b84d6" opacity=".12"/>`:'';
+  const last=P[P.length-1];
+  const lab=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label||'Chart')}">${grid}${area}
+    ${P.length>1?`<path d="${line}" fill="none" stroke="#5b84d6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="5.5" fill="#5b84d6" stroke="#fff" stroke-width="2.5"/>
+    <text x="${L}" y="${H-6}" font-size="11" fill="#6b7490">${lab(x0)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" fill="#6b7490">${lab(x1)}</text></svg>`;
+}
+
+/* ============ Home ============ */
+const GEAR='<svg viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>';
+function weightPoints(){
+  const byDate={};
+  S.daily.forEach(r=>{const v=num(r.weight_kg);if(v!=='')byDate[d10(r.date)]=v}); // later rows overwrite earlier
+  return Object.keys(byDate).sort().map(d=>({date:d,v:byDate[d]}));
+}
+function weekDates(){
+  const ws=weekStart(),now=new Date(),back=(now.getDay()-ws+7)%7,out=[];
+  for(let i=0;i<7;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back+i);out.push(iso(d))}
+  return out;
+}
+function drawHome(){
+  const a=$('#app'),pts=weightPoints(),last=pts.length?pts[pts.length-1]:null,td=today();
+  const shown=pts.slice(-60);
+  const wdates=weekDates(),logged=new Set(S.log.map(r=>d10(r.date)));
+  let planned=0,done=0;
+  const dots=wdates.map(d=>{
+    const vf=versionInForce(d),pl=vf?planFor(vf)[new Date(d+'T12:00:00').getDay()]:null;
+    const rest=!pl||pl.type==='Rest',did=logged.has(d);
+    if(!rest)planned++;if(did)done++;
+    const cls=did?'done':rest?'rest':'';
+    return `<div class="wd ${d===td?'today':''}"><div>${DAYS[new Date(d+'T12:00:00').getDay()]}</div><div class="dot ${cls} ${d===td?'now':''}">${did?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':''}</div><div>${pl&&!rest?esc(pl.type):''}</div></div>`;
+  }).join('');
+  a.innerHTML=`${HAS_GAS?'':'<div class="demo">Demo data, not connected to your Sheet</div>'}
+  <div class="row"><h1 class="sp">Home</h1><button class="roundbtn" id="gear" aria-label="Settings">${GEAR}</button></div><p class="sub">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p>
+  ${widgetOn('weight')?`<div class="card"><div class="row"><div class="sp"><h2 style="margin:0 0 6px">Weight</h2>
+      ${last?`<div class="big">${last.v}<span class="unit">kg</span></div><div class="m" style="margin-top:4px">${last.date===td?'Today':fmtDate(last.date)}${pts.length>1?` · ${(last.v-pts[pts.length-2].v>0?'+':'')}${Math.round((last.v-pts[pts.length-2].v)*10)/10} kg since previous`:''}</div>`:'<div class="m">No weight logged yet.</div>'}</div>
+      <button class="plus" id="wplus" aria-label="Add weight">+</button></div>
+    <div id="wform" class="hide" style="margin-top:14px"><div class="row"><div class="sp"><label class="f" for="wd">Date</label><input type="date" id="wd" value="${td}" max="${td}"></div>
+      <div class="sp"><label class="f" for="wk">Weight (kg)</label><input id="wk" inputmode="decimal" placeholder="${last?last.v:''}"></div></div>
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn sm" id="wsave">Save weight</button></div></div>
+    ${shown.length?lineChart(shown,{label:'Weight over time'}):''}</div>`:''}
+  ${widgetOn('week')?`<div class="card"><div class="row"><h2 class="sp" style="margin:0">This week</h2><span class="m">${done} of ${planned} sessions</span></div><div class="weekdots">${dots}</div></div>`:''}`;
+  $('#gear').onclick=()=>{S.hview='settings';draw();scrollTo(0,0)};
+  const wp=$('#wplus');
+  if(wp){wp.onclick=()=>{$('#wform').classList.toggle('hide');wp.style.transform=$('#wform').classList.contains('hide')?'':'rotate(45deg)'};
+    $('#wsave').onclick=async()=>{
+      const v=num($('#wk').value),d=$('#wd').value||td;
+      if(v===''||v<20||v>400){toast('Enter a weight in kg, for example 72.5',true);return}
+      try{await store.append('Daily',[{date:d,created_at:td,weight_kg:v,steps:'',kcal_complete:'',note:''}]);S.daily=await store.read('Daily');drawHome();toast('Weight saved')}
+      catch(e){toast('Could not save: '+(e.message||e),true)}
+    }}
+}
+
+/* ============ Settings ============ */
+function drawSettings(){
+  const a=$('#app'),ws=getSetting('week_start','0'),kc=getSetting('kcal_goal','');
+  const sw=(k,l,sub)=>`<div class="setrow2"><div class="sp"><b>${l}</b><span class="m">${sub}</span></div><button class="switch ${widgetOn(k)?'on':''}" data-w="${k}" role="switch" aria-checked="${widgetOn(k)}" aria-label="${l}"></button></div>`;
+  a.innerHTML=`<div class="row"><h1 class="sp">Settings</h1><button class="btn sm ghost" id="sback">Back</button></div>
+  <p class="sub">Changes apply from today on. Past weeks and streaks keep the values they had.</p>
+  <div class="card"><h2>General</h2>
+    <div class="setrow2"><div class="sp"><b>Week starts on</b></div><select id="sws"><option value="0" ${ws==='0'?'selected':''}>Sunday</option><option value="1" ${ws==='1'?'selected':''}>Monday</option></select></div>
+    <div class="setrow2"><div class="sp"><b>Daily calorie goal</b><span class="m">kcal, optional</span></div><input id="skc" inputmode="numeric" value="${esc(kc)}" placeholder="not set"></div></div>
+  <div class="card"><h2>Home widgets</h2>${sw('weight','Weight','Chart and quick entry')}${sw('week','This week','Sessions done at a glance')}</div>`;
+  $('#sback').onclick=()=>{S.hview='main';draw()};
+  const save=async(k,v)=>{try{await putSetting(k,v);toast('Saved')}catch(e){toast('Could not save: '+(e.message||e),true)}};
+  $('#sws').onchange=async e=>{await save('week_start',e.target.value);drawSettings()};
+  $('#skc').onchange=async e=>{const v=num(e.target.value);if(e.target.value.trim()!==''&&(v===''||v<500||v>10000)){toast('Enter calories between 500 and 10000',true);return}
+    if(String(v)!==kc)await save('kcal_goal',v===''?'':v)};
+  a.querySelectorAll('.switch').forEach(b=>b.onclick=async()=>{await save('widget_'+b.dataset.w,b.classList.contains('on')?'0':'1');drawSettings()});
+}
+
 /* ============ boot ============ */
 async function boot(){
   S.err=null;S.loaded=false;draw();
   try{
-    const r=await Promise.all([store.read('Plan'),store.read('Exercises'),store.read('Settings'),store.read('Log')]);
-    S.plan=r[0];S.ex=r[1];S.settings=r[2];S.log=r[3];S.loaded=true;
+    const r=await Promise.all([store.read('Plan'),store.read('Exercises'),store.read('Settings'),store.read('Log'),store.read('Daily')]);
+    S.plan=r[0];S.ex=r[1];S.settings=r[2];S.log=r[3];S.daily=r[4];S.loaded=true;
   }catch(e){S.err=e.message||String(e)}
   draw();
 }
