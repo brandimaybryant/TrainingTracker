@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Training</title>
+<style>
+:root{
+  --bg:#e9eefb;--card:#fff;--fg:#1b2240;--mut:#6b7490;--line:#e6eaf6;
+  --acc:#5b84d6;--acc-soft:#dfe8fa;--ok:#1f9d6b;--bad:#d64545;
+  --r-card:24px;--r-pill:999px;--r-in:14px;
+  --shadow:0 6px 18px rgba(60,80,140,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:max(14px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.3px}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border-radius:var(--r-card);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.m{color:var(--mut);font-size:13px}
+.hide{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{background:var(--acc);color:#fff;border-radius:var(--r-pill);padding:11px 20px;font-weight:600}
+.btn.ghost{background:var(--acc-soft);color:var(--acc)}
+.btn.sm{padding:7px 14px;font-size:14px}
+.btn[disabled]{opacity:.45}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+input,select{font:inherit;color:var(--fg);background:#f4f6fc;border:1px solid transparent;border-radius:var(--r-in);padding:10px 12px;width:100%}
+label.f{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:var(--r-pill);
+  box-shadow:0 10px 30px rgba(60,80,140,.18);padding:8px;display:flex;gap:4px;z-index:5}
+nav button{height:46px;min-width:46px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;color:var(--mut);font-weight:600;font-size:14px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button span{display:none}
+nav button.on{background:var(--acc);color:#fff;padding:0 18px}
+nav button.on span{display:inline}
+nav button.go{background:var(--fg);color:#fff;min-width:52px}
+nav button.go.on{background:var(--acc)}
+
+.day{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0;padding-top:2px}
+.dn{font-weight:700;font-size:15px;color:var(--mut)}
+.dn.today{color:var(--acc)}
+.tag{display:inline-block;font-weight:700;font-size:13px;padding:3px 11px;border-radius:var(--r-pill);background:var(--acc-soft);color:var(--acc);margin-bottom:6px}
+.tag.rest{background:#eef0f6;color:var(--mut)}
+.ex{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:15px}
+.ex .d{color:var(--mut);white-space:nowrap;font-size:14px}
+
+.seg{display:flex;background:#fff;border-radius:var(--r-pill);padding:4px;gap:4px}
+.seg button{flex:1;padding:9px 6px;border-radius:var(--r-pill);font-weight:600;font-size:14px;color:var(--mut)}
+.seg button.on{background:var(--acc);color:#fff}
+.dayed{padding:14px}
+.dayed .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dayed .hd b{width:36px;font-size:15px}
+.item{border:1px solid var(--line);border-radius:18px;padding:11px 12px;margin-bottom:10px}
+.item .nm{font-weight:600;font-size:15px;line-height:1.25}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.chips .lb{font-size:12px;color:var(--mut);width:36px}
+.chip{padding:6px 11px;border-radius:var(--r-pill);background:#f1f4fb;font-size:14px;font-weight:600;color:var(--mut)}
+.chip.on{background:var(--acc);color:#fff}
+.ic{width:34px;height:34px;border-radius:50%;background:#f1f4fb;color:var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.ic[disabled]{opacity:.3}
+.add{width:100%;border:1.5px dashed #c6d3f1;border-radius:18px;padding:11px;color:var(--acc);font-weight:600}
+.free{margin-top:8px}
+.free input{padding:8px 10px;font-size:14px}
+
+.scrim{position:fixed;inset:0;background:rgba(27,34,64,.35);z-index:10;display:flex;align-items:flex-end}
+.pick{background:var(--bg);width:100%;max-height:86vh;border-radius:28px 28px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.pick .list{overflow:auto;margin-top:10px;flex:1}
+.opt{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:6px}
+.opt .g{color:var(--mut);font-size:13px;white-space:nowrap}
+.gchips{display:flex;gap:6px;overflow:auto;padding:10px 0 2px}
+.gchips .chip{white-space:nowrap;background:#fff}
+.gchips .chip.on{background:var(--acc)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
+.toast.err{background:var(--bad)}
+.soon{text-align:center;padding:40px 10px;color:var(--mut)}
+.demo{background:#fff3cf;color:#6a5200;border-radius:14px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+</style></head><body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<div id="over"></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+/* ============ storage (swap this block to change backend) ============ */
+const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const run=(fn,...a)=>new Promise((ok,err)=>google.script.run.withSuccessHandler(ok).withFailureHandler(err)[fn](...a));
+const mock = window.__MOCK__ || null;
+const store = {
+  read: n => HAS_GAS ? run('apiRead',n) : Promise.resolve(JSON.parse(JSON.stringify(mock[n]||[]))),
+  append: (n,rows) => HAS_GAS ? run('apiAppend',n,rows) : (mock[n]=(mock[n]||[]).concat(rows), Promise.resolve(rows.length)),
+  replacePlan: (vf,rows) => HAS_GAS ? run('apiReplacePlanVersion',vf,rows)
+    : (mock.Plan=mock.Plan.filter(r=>String(r.valid_from).slice(0,10)!==vf).concat(rows), Promise.resolve(rows.length))
+};
+
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const d10=v=>String(v||'').slice(0,10);
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const SESSION_TYPES=['Rest','Upper','Legs','Full body','Cardio','Core','Yoga'];
+const SETS=[1,2,3,4,5], REPS=['4 - 6','6 - 8','8 - 10','8 - 12','12 - 15','15 - 20'], RESTS=[30,60,90,120,180,240];
+const isTimed=t=>/Cardio|Yoga/.test(t);
+const toast=(msg,err)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(err?' err':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200)};
+
+const S={tab:'train', view:'week', plan:[], ex:[], settings:[], loaded:false, err:null, draft:null};
+
+/* ============ data model: plan versions ============ */
+function weekStart(){
+  const r=S.settings.filter(x=>x.key==='week_start'&&d10(x.valid_from)<=today()).sort((a,b)=>d10(a.valid_from)<d10(b.valid_from)).pop();
+  return r?Number(r.value):0;
+}
+function dayOrder(){const w=weekStart();return [0,1,2,3,4,5,6].map(i=>(i+w)%7)}
+function versions(){return [...new Set(S.plan.map(r=>d10(r.valid_from)))].sort()}
+function versionInForce(date){const v=versions().filter(x=>x<=date);return v.length?v[v.length-1]:null}
+function emptyWeek(){return Array.from({length:7},()=>({type:'Rest',items:[]}))}
+function planFor(vf){
+  const days=emptyWeek();
+  const rows=S.plan.filter(r=>d10(r.valid_from)===vf);
+  rows.forEach(r=>{days[Number(r.weekday)].type=r.session_type||'Rest'});
+  rows.filter(r=>r.exercise).sort((a,b)=>Number(a.position)-Number(b.position)).forEach(r=>{
+    days[Number(r.weekday)].items.push({exercise:r.exercise,sets:r.sets===''?'':Number(r.sets),reps:String(r.reps==null?'':r.reps),rest:r.rest_s===''?'':Number(r.rest_s)});
+  });
+  return days;
+}
+function toRows(days,vf,note){
+  const created=today(), rows=[];
+  days.forEach((d,w)=>{
+    if(!d.items.length){rows.push({valid_from:vf,weekday:w,session_type:d.type,version_note:note,created_at:created});return}
+    d.items.forEach((it,i)=>rows.push({valid_from:vf,weekday:w,session_type:d.type,position:i+1,exercise:it.exercise,sets:it.sets,reps:it.reps,rest_s:it.rest,version_note:note,created_at:created}));
+  });
+  return rows;
+}
+
+/* ============ shell ============ */
+const NAV=[
+ ['home','Home','<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
+ ['progress','Progress','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'],
+ ['train','Train!','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
+ ['habits','Habits','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'],
+ ['food','Food','<path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M17 3c-2 2-3 5-3 8h3v10"/>']
+];
+function drawNav(){
+  $('#nav').innerHTML=NAV.map(([id,l,p])=>`<button data-t="${id}" class="${S.tab===id?'on':''} ${id==='train'?'go':''}" aria-label="${l}"><svg viewBox="0 0 24 24">${p}</svg><span>${l}</span></button>`).join('');
+  $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;S.view='week';S.draft=null;draw()};
+}
+function draw(){
+  drawNav();
+  const a=$('#app');
+  if(S.err){a.innerHTML=`<div class="card"><h2>Could not load</h2><p class="m">${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`;$('#retry').onclick=boot;return}
+  if(!S.loaded){a.innerHTML='<p class="sub">Loading…</p>';return}
+  if(S.tab==='train') return S.view==='edit'?drawEditor():drawWeek();
+  const names={home:'Home',progress:'Progress',habits:'Habits',food:'Food diary'};
+  a.innerHTML=`<h1>${names[S.tab]}</h1><div class="soon">Coming in a later step.</div>`;
+}
+
+/* ============ Train tab: current plan ============ */
+function setLine(it){
+  const p=[];
+  if(it.sets!==''&&it.sets!=null)p.push(it.sets+' ×');
+  if(it.reps)p.push(it.reps);
+  return p.join(' ')+(it.rest?` · ${it.rest}s`:'');
+}
+function drawWeek(){
+  const vf=versionInForce(today()), a=$('#app');
+  if(!vf){a.innerHTML=`<h1>Train!</h1><div class="card"><h2>No training plan yet</h2><p class="m">Create your weekly template to get started.</p><button class="btn" id="mk">Create plan</button></div>`;$('#mk').onclick=()=>startEdit(null);return}
+  const days=planFor(vf), t=new Date().getDay(), vs=versions(), nextV=vs.find(x=>x>today());
+  a.innerHTML=`${HAS_GAS?'':'<div class="demo">Demo data, not connected to your Sheet</div>'}
+  <h1>Train!</h1><p class="sub">Plan since ${esc(vf)}${nextV?` · next version starts ${esc(nextV)}`:''}</p>
+  <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Your week</h2><span class="sp"></span><button class="btn sm ghost" id="ed">Edit plan</button></div>
+  ${dayOrder().map(w=>{const d=days[w];return `<div class="day"><div class="dn ${w===t?'today':''}">${DAYS[w]}</div><div>
+    <span class="tag ${d.type==='Rest'?'rest':''}">${esc(d.type)}</span>
+    ${d.items.map(it=>`<div class="ex"><span>${esc(it.exercise)}</span><span class="d">${esc(setLine(it))}</span></div>`).join('')}
+  </div></div>`}).join('')}</div>
+  ${vs.length>1?`<div class="card"><h2>Plan history</h2>${[...vs].reverse().map(v=>{const n=S.plan.find(r=>d10(r.valid_from)===v&&r.version_note);return `<div class="ex"><span>${esc(v)}</span><span class="d" style="white-space:normal;text-align:right">${esc(n?n.version_note:'')}</span></div>`}).join('')}</div>`:''}`;
+  $('#ed').onclick=()=>startEdit(vf);
+}
+
+/* ============ plan editor ============ */
+function startEdit(vf){
+  S.draft={base:vf, days:vf?planFor(vf):emptyWeek(), mode:'new', from:today(), note:'', busy:false};
+  S.view='edit';draw();scrollTo(0,0);
+}
+function drawEditor(){
+  const D=S.draft, a=$('#app'), vf=D.base;
+  const dup=D.mode==='new'&&versions().includes(D.from);
+  const allRest=D.days.every(d=>d.type==='Rest');
+  a.innerHTML=`
+  <div class="row"><h1 class="sp">${vf?'Edit plan':'New plan'}</h1><button class="btn sm ghost" id="cancel">Cancel</button></div>
+  ${vf?`<div class="seg" id="mode" style="margin:10px 0 8px">
+     <button data-m="new" class="${D.mode==='new'?'on':''}">Change from a date</button>
+     <button data-m="fix" class="${D.mode==='fix'?'on':''}">Fix a mistake</button></div>
+   <p class="sub">${D.mode==='new'
+      ?'Saves a new version. Sessions before the start date keep the old plan.'
+      :`Corrects the plan that started ${esc(vf)}. Use this for typos, not for real changes.`}</p>`:'<p class="sub">Build your weekly template.</p>'}
+  ${D.mode==='new'?`<div class="card"><label class="f" for="from">Starts on</label><input type="date" id="from" value="${esc(D.from)}">
+    ${dup?'<p class="m" style="margin:8px 0 0;color:var(--bad)">A plan version already starts on this date. Pick another date, or use Fix a mistake.</p>':''}
+    <label class="f" for="note" style="margin-top:12px">Why the change? (optional)</label>
+    <input id="note" value="${esc(D.note)}" placeholder="e.g. shoulder press hurt, swapped for upright row"></div>`:''}
+  ${dayOrder().map(w=>dayCard(w)).join('')}
+  <div class="row" style="margin:18px 0 8px"><span class="sp"></span>
+    <button class="btn" id="save" ${D.busy||dup||allRest?'disabled':''}>${D.busy?'Saving…':(D.mode==='fix'?'Save fix':'Save plan')}</button></div>
+  ${allRest?'<p class="m" style="text-align:right">Set at least one training day to save.</p>':''}`;
+  bindEditor();
+}
+function dayCard(w){
+  const d=S.draft.days[w], rest=d.type==='Rest';
+  const types=SESSION_TYPES.includes(d.type)?SESSION_TYPES:SESSION_TYPES.concat([d.type]);
+  return `<div class="card dayed" data-w="${w}">
+    <div class="hd"><b>${DAYS[w]}</b><select data-a="type" aria-label="Session type for ${DAYS[w]}">${types.map(t=>`<option ${t===d.type?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    ${rest?'<p class="m" style="margin:0">Rest day. Rest days never break a streak.</p>':''}
+    ${d.items.map((it,i)=>itemCard(w,i,it)).join('')}
+    ${rest?'':`<button class="add" data-a="add">+ Add exercise</button>`}
+  </div>`;
+}
+function chipRow(label,key,opts,val,unit){
+  unit=unit||'';
+  const custom=val!==''&&val!=null&&!opts.map(String).includes(String(val));
+  return `<div class="chips"><span class="lb">${label}</span>${opts.map(o=>`<button class="chip ${String(o)===String(val)?'on':''}" data-a="set" data-k="${key}" data-v="${esc(o)}">${esc(o)}${unit}</button>`).join('')}${custom?`<button class="chip on" data-a="set" data-k="${key}" data-v="${esc(val)}">${esc(val)}${unit}</button>`:''}</div>`;
+}
+function itemCard(w,i,it){
+  const n=S.draft.days[w].items.length, timed=isTimed(S.draft.days[w].type);
+  return `<div class="item" data-i="${i}">
+    <div class="row"><div class="nm sp">${esc(it.exercise)}</div>
+      <button class="ic" data-a="up" ${i===0?'disabled':''} aria-label="Move up">↑</button>
+      <button class="ic" data-a="down" ${i===n-1?'disabled':''} aria-label="Move down">↓</button></div>
+    ${timed?`<div class="free"><input data-a="reps" value="${esc(it.reps)}" placeholder="e.g. 30 min" aria-label="Duration"></div>`
+      :chipRow('Sets','sets',SETS,it.sets)+chipRow('Reps','reps',REPS,it.reps)+chipRow('Rest','rest',RESTS,it.rest,'s')}
+    <div class="row" style="margin-top:10px"><button class="btn sm ghost" data-a="swap">Swap exercise</button><span class="sp"></span><button class="btn sm ghost" data-a="del" style="color:var(--bad)">Remove</button></div>
+  </div>`;
+}
+function bindEditor(){
+  const D=S.draft;
+  $('#cancel').onclick=()=>{S.view='week';S.draft=null;draw()};
+  const m=$('#mode'); if(m) m.onclick=e=>{const b=e.target.closest('button');if(!b)return;D.mode=b.dataset.m;D.days=planFor(D.base);drawEditor()};
+  const f=$('#from'); if(f) f.onchange=()=>{D.from=f.value||today();drawEditor()};
+  const nt=$('#note'); if(nt) nt.oninput=()=>{D.note=nt.value};
+  $('#app').querySelectorAll('.dayed').forEach(card=>{
+    const w=Number(card.dataset.w), day=D.days[w];
+    card.querySelector('[data-a=type]').onchange=e=>{
+      const was=day.type; day.type=e.target.value;
+      if(day.type==='Rest') day.items=[];
+      else if(isTimed(was)!==isTimed(day.type)) day.items=[];
+      drawEditor();
+    };
+    card.onclick=e=>{
+      const b=e.target.closest('button[data-a]'); if(!b) return;
+      const itEl=b.closest('.item'), i=itEl?Number(itEl.dataset.i):-1, a=b.dataset.a;
+      if(a==='add') openPicker(ex=>{day.items.push(blank(ex,day.type));drawEditor()});
+      else if(a==='swap') openPicker(ex=>{day.items[i].exercise=ex;drawEditor()},day.items[i].exercise);
+      else if(a==='del'){day.items.splice(i,1);drawEditor()}
+      else if(a==='up'&&i>0){const t=day.items[i-1];day.items[i-1]=day.items[i];day.items[i]=t;drawEditor()}
+      else if(a==='down'&&i<day.items.length-1){const t=day.items[i+1];day.items[i+1]=day.items[i];day.items[i]=t;drawEditor()}
+      else if(a==='set'){const k=b.dataset.k,v=b.dataset.v;day.items[i][k]=(k==='reps')?v:Number(v);drawEditor()}
+    };
+    card.querySelectorAll('input[data-a=reps]').forEach(inp=>inp.oninput=()=>{day.items[Number(inp.closest('.item').dataset.i)].reps=inp.value});
+  });
+  $('#save').onclick=save;
+}
+function blank(ex,type){
+  return isTimed(type)?{exercise:ex,sets:1,reps:'30 min',rest:''}:{exercise:ex,sets:3,reps:'8 - 12',rest:90};
+}
+async function save(){
+  const D=S.draft, vf=D.mode==='fix'?D.base:D.from;
+  D.busy=true;drawEditor();
+  try{
+    const oldNote=(S.plan.find(r=>d10(r.valid_from)===vf&&r.version_note)||{}).version_note||'';
+    const rows=toRows(D.days,vf,D.mode==='fix'?oldNote:D.note.trim());
+    if(D.mode==='fix') await store.replacePlan(vf,rows); else await store.append('Plan',rows);
+    S.plan=await store.read('Plan');
+    const msg=D.mode==='fix'?'Fix saved':'Plan saved';
+    S.view='week';S.draft=null;draw();toast(msg);
+  }catch(e){D.busy=false;drawEditor();toast('Could not save: '+(e.message||e),true)}
+}
+
+/* ============ exercise picker ============ */
+function openPicker(onPick,replacing){
+  const groups=['All'].concat([...new Set(S.ex.filter(e=>e.status!=='archived').map(e=>e.group))].sort());
+  let g='All',q='';
+  const o=$('#over');
+  const render=()=>{
+    const list=S.ex.filter(e=>e.status!=='archived'&&(g==='All'||e.group===g)&&e.name.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,80);
+    const canNew=q.trim()&&!S.ex.some(e=>e.name.toLowerCase()===q.trim().toLowerCase());
+    $('.list',o).innerHTML=(canNew?`<button class="opt" data-new="1"><span>Create “${esc(q.trim())}”</span><span class="g">new</span></button>`:'')
+      +list.map(e=>`<button class="opt" data-n="${esc(e.name)}"><span>${esc(e.name)}</span><span class="g">${esc(String(e.group).replace('_','/'))}</span></button>`).join('')
+      +(!list.length&&!q?'<p class="m">No exercises in this group.</p>':'');
+    $('.gchips',o).innerHTML=groups.map(x=>`<button class="chip ${x===g?'on':''}" data-g="${esc(x)}">${esc(x.replace('_','/'))}</button>`).join('');
+  };
+  o.innerHTML=`<div class="scrim"><div class="pick" role="dialog" aria-label="Choose exercise">
+    <div class="row"><h2 style="margin:0" class="sp">${replacing?'Swap '+esc(replacing):'Add exercise'}</h2><button class="btn sm ghost" id="pc">Close</button></div>
+    <input id="pq" placeholder="Search, or type a new name" style="margin-top:10px" autocomplete="off">
+    <div class="gchips"></div><div class="list"></div></div></div>`;
+  const close=()=>{o.innerHTML=''};
+  $('#pc',o).onclick=close;
+  $('.scrim',o).onclick=e=>{if(e.target.classList.contains('scrim'))close()};
+  $('#pq',o).oninput=e=>{q=e.target.value;render()};
+  $('.gchips',o).onclick=e=>{const b=e.target.closest('[data-g]');if(b){g=b.dataset.g;render()}};
+  $('.list',o).onclick=async e=>{
+    const b=e.target.closest('.opt');if(!b)return;
+    if(b.dataset.new){
+      const name=q.trim(), grp=g==='All'?'Other':g;
+      try{await store.append('Exercises',[{name:name,group:grp,kind:'weights',status:'active'}]);S.ex=await store.read('Exercises')}
+      catch(err){toast('Could not save exercise: '+(err.message||err),true);return}
+      close();onPick(name);
+    } else {close();onPick(b.dataset.n)}
+  };
+  render();
+}
+
+/* ============ boot ============ */
+async function boot(){
+  S.err=null;S.loaded=false;draw();
+  try{
+    const r=await Promise.all([store.read('Plan'),store.read('Exercises'),store.read('Settings')]);
+    S.plan=r[0];S.ex=r[1];S.settings=r[2];S.loaded=true;
+  }catch(e){S.err=e.message||String(e)}
+  draw();
+}
+boot();
+</script></body></html>
