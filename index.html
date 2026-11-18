@@ -75,6 +75,24 @@ nav button.go.on{background:var(--acc)}
 .gchips{display:flex;gap:6px;overflow:auto;padding:10px 0 2px}
 .gchips .chip{white-space:nowrap;background:#fff}
 .gchips .chip.on{background:var(--acc)}
+.acc{border-top:1px solid var(--line)}
+.acc:first-of-type{border-top:0}
+.acc>summary,.ahead{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 2px;cursor:pointer;min-height:52px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc .dn{width:42px}
+.acc .cnt{color:var(--mut);font-size:13px}
+.chev{width:20px;height:20px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;flex:none}
+.acc[open]>summary .chev,.ahead.open .chev{transform:rotate(180deg)}
+.acc .body{padding:0 2px 12px 52px}
+.edday{padding:4px 14px}
+.edday .ahead{padding:10px 0}
+.edday .tog{display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-height:44px}
+.edday select{width:auto;min-width:118px}
+.edday .body{padding:2px 0 14px}
+.fab{position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ok);color:#fff;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(31,157,107,.4);z-index:6}
+.fab svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.fab[disabled]{opacity:.7}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
 .toast.err{background:var(--bad)}
 .soon{text-align:center;padding:40px 10px;color:var(--mut)}
@@ -140,10 +158,11 @@ function toRows(days,vf,note){
 }
 
 /* ============ shell ============ */
+const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 const NAV=[
  ['home','Home','<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
  ['progress','Progress','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'],
- ['train','Train!','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
+ ['train','Plan','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
  ['habits','Habits','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'],
  ['food','Food','<path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M17 3c-2 2-3 5-3 8h3v10"/>']
 ];
@@ -153,6 +172,7 @@ function drawNav(){
 }
 function draw(){
   drawNav();
+  if(S.view!=='edit'||S.tab!=='train'){const f=$('#fab');if(f)f.remove()}
   const a=$('#app');
   if(S.err){a.innerHTML=`<div class="card"><h2>Could not load</h2><p class="m">${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`;$('#retry').onclick=boot;return}
   if(!S.loaded){a.innerHTML='<p class="sub">Loading…</p>';return}
@@ -170,22 +190,22 @@ function setLine(it){
 }
 function drawWeek(){
   const vf=versionInForce(today()), a=$('#app');
-  if(!vf){a.innerHTML=`<h1>Train!</h1><div class="card"><h2>No training plan yet</h2><p class="m">Create your weekly template to get started.</p><button class="btn" id="mk">Create plan</button></div>`;$('#mk').onclick=()=>startEdit(null);return}
+  if(!vf){a.innerHTML=`<h1>Training plan</h1><div class="card"><h2>No training plan yet</h2><p class="m">Create your weekly template to get started.</p><button class="btn" id="mk">Create plan</button></div>`;$('#mk').onclick=()=>startEdit(null);return}
   const days=planFor(vf), t=new Date().getDay(), vs=versions(), nextV=vs.find(x=>x>today());
   a.innerHTML=`${HAS_GAS?'':'<div class="demo">Demo data, not connected to your Sheet</div>'}
-  <h1>Train!</h1><p class="sub">Plan since ${esc(vf)}${nextV?` · next version starts ${esc(nextV)}`:''}</p>
-  <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Your week</h2><span class="sp"></span><button class="btn sm ghost" id="ed">Edit plan</button></div>
-  ${dayOrder().map(w=>{const d=days[w];return `<div class="day"><div class="dn ${w===t?'today':''}">${DAYS[w]}</div><div>
-    <span class="tag ${d.type==='Rest'?'rest':''}">${esc(d.type)}</span>
-    ${d.items.map(it=>`<div class="ex"><span>${esc(it.exercise)}</span><span class="d">${esc(setLine(it))}</span></div>`).join('')}
-  </div></div>`}).join('')}</div>
+  <h1>Training plan</h1><p class="sub">Plan since ${esc(vf)}${nextV?` · next version starts ${esc(nextV)}`:''}</p>
+  <div class="card" style="padding:10px 16px"><div class="row" style="margin:4px 0"><h2 style="margin:0">Your week</h2><span class="sp"></span><button class="btn sm ghost" id="ed">Edit plan</button></div>
+  ${dayOrder().map(w=>{const d=days[w],n=d.items.length;return `<details class="acc"><summary><span class="dn ${w===t?'today':''}">${DAYS[w]}</span><span class="tag ${d.type==='Rest'?'rest':''}" style="margin:0">${esc(d.type)}</span><span class="sp"></span>${n?`<span class="cnt">${n} exercise${n>1?'s':''}</span>`:''}${CHEV}</summary>
+    <div class="body">${n?d.items.map(it=>`<div class="ex"><span>${esc(it.exercise)}</span><span class="d">${esc(setLine(it))}</span></div>`).join(''):'<p class="m" style="margin:0">Nothing planned.</p>'}</div></details>`}).join('')}</div>
   ${vs.length>1?`<div class="card"><h2>Plan history</h2>${[...vs].reverse().map(v=>{const n=S.plan.find(r=>d10(r.valid_from)===v&&r.version_note);return `<div class="ex"><span>${esc(v)}</span><span class="d" style="white-space:normal;text-align:right">${esc(n?n.version_note:'')}</span></div>`}).join('')}</div>`:''}`;
   $('#ed').onclick=()=>startEdit(vf);
 }
 
 /* ============ plan editor ============ */
+const snap=D=>JSON.stringify([D.days,D.mode==='new'?D.from:'',D.mode==='new'?D.note:'']);
 function startEdit(vf){
-  S.draft={base:vf, days:vf?planFor(vf):emptyWeek(), mode:'new', from:today(), note:'', busy:false};
+  S.draft={base:vf, days:vf?planFor(vf):emptyWeek(), mode:'new', from:today(), note:'', busy:false, open:{}};
+  S.draft.snap=snap(S.draft);
   S.view='edit';draw();scrollTo(0,0);
 }
 function drawEditor(){
@@ -205,19 +225,32 @@ function drawEditor(){
     <label class="f" for="note" style="margin-top:12px">Why the change? (optional)</label>
     <input id="note" value="${esc(D.note)}" placeholder="e.g. shoulder press hurt, swapped for upright row"></div>`:''}
   ${dayOrder().map(w=>dayCard(w)).join('')}
-  <div class="row" style="margin:18px 0 8px"><span class="sp"></span>
-    <button class="btn" id="save" ${D.busy||dup||allRest?'disabled':''}>${D.busy?'Saving…':(D.mode==='fix'?'Save fix':'Save plan')}</button></div>
-  ${allRest?'<p class="m" style="text-align:right">Set at least one training day to save.</p>':''}`;
+  ${allRest?'<p class="m" style="text-align:center">Set at least one training day to save.</p>':''}`;
+  drawFab(!D.busy&&!dup&&!allRest&&snap(D)!==D.snap||D.busy);
   bindEditor();
 }
+function drawFab(show){
+  let f=$('#fab');
+  if(!show){if(f)f.remove();return}
+  if(!f){f=document.createElement('button');f.id='fab';f.className='fab';document.body.appendChild(f)}
+  f.disabled=!!S.draft.busy;
+  f.setAttribute('aria-label',S.draft.mode==='fix'?'Save fix':'Save plan');
+  f.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  f.onclick=save;
+}
 function dayCard(w){
-  const d=S.draft.days[w], rest=d.type==='Rest';
+  const D=S.draft, d=D.days[w], rest=d.type==='Rest', open=!!D.open[w], n=d.items.length;
   const types=SESSION_TYPES.includes(d.type)?SESSION_TYPES:SESSION_TYPES.concat([d.type]);
-  return `<div class="card dayed" data-w="${w}">
-    <div class="hd"><b>${DAYS[w]}</b><select data-a="type" aria-label="Session type for ${DAYS[w]}">${types.map(t=>`<option ${t===d.type?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    ${rest?'<p class="m" style="margin:0">Rest day. Rest days never break a streak.</p>':''}
-    ${d.items.map((it,i)=>itemCard(w,i,it)).join('')}
-    ${rest?'':`<button class="add" data-a="add">+ Add exercise</button>`}
+  return `<div class="card edday" data-w="${w}">
+    <div class="ahead ${open?'open':''}">
+      <button class="tog" data-a="fold" aria-expanded="${open}"><b class="dn" style="width:42px">${DAYS[w]}</b><span class="cnt sp">${rest?'Rest':n+' exercise'+(n===1?'':'s')}</span>${CHEV}</button>
+      <select data-a="type" aria-label="Session type for ${DAYS[w]}">${types.map(t=>`<option ${t===d.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
+    </div>
+    ${open?`<div class="body">
+      ${rest?'<p class="m" style="margin:0">Rest day. Rest days never break a streak.</p>':''}
+      ${d.items.map((it,i)=>itemCard(w,i,it)).join('')}
+      ${rest?'':`<button class="add" data-a="add">+ Add exercise</button>`}
+    </div>`:''}
   </div>`;
 }
 function chipRow(label,key,opts,val,unit){
@@ -239,13 +272,14 @@ function itemCard(w,i,it){
 function bindEditor(){
   const D=S.draft;
   $('#cancel').onclick=()=>{S.view='week';S.draft=null;draw()};
-  const m=$('#mode'); if(m) m.onclick=e=>{const b=e.target.closest('button');if(!b)return;D.mode=b.dataset.m;D.days=planFor(D.base);drawEditor()};
+  const m=$('#mode'); if(m) m.onclick=e=>{const b=e.target.closest('button');if(!b)return;D.mode=b.dataset.m;D.days=planFor(D.base);D.snap=snap(D);drawEditor()};
   const f=$('#from'); if(f) f.onchange=()=>{D.from=f.value||today();drawEditor()};
-  const nt=$('#note'); if(nt) nt.oninput=()=>{D.note=nt.value};
-  $('#app').querySelectorAll('.dayed').forEach(card=>{
+  const nt=$('#note'); if(nt) nt.oninput=()=>{D.note=nt.value;drawFab(!D.busy&&!versions().includes(D.from)&&!D.days.every(x=>x.type==='Rest')&&snap(D)!==D.snap)};
+  $('#app').querySelectorAll('.edday').forEach(card=>{
     const w=Number(card.dataset.w), day=D.days[w];
     card.querySelector('[data-a=type]').onchange=e=>{
       const was=day.type; day.type=e.target.value;
+      if(day.type!=='Rest') D.open[w]=true;
       if(day.type==='Rest') day.items=[];
       else if(isTimed(was)!==isTimed(day.type)) day.items=[];
       drawEditor();
@@ -253,7 +287,8 @@ function bindEditor(){
     card.onclick=e=>{
       const b=e.target.closest('button[data-a]'); if(!b) return;
       const itEl=b.closest('.item'), i=itEl?Number(itEl.dataset.i):-1, a=b.dataset.a;
-      if(a==='add') openPicker(ex=>{day.items.push(blank(ex,day.type));drawEditor()});
+      if(a==='fold'){D.open[w]=!D.open[w];drawEditor()}
+      else if(a==='add') openPicker(ex=>{day.items.push(blank(ex,day.type));drawEditor()});
       else if(a==='swap') openPicker(ex=>{day.items[i].exercise=ex;drawEditor()},day.items[i].exercise);
       else if(a==='del'){day.items.splice(i,1);drawEditor()}
       else if(a==='up'&&i>0){const t=day.items[i-1];day.items[i-1]=day.items[i];day.items[i]=t;drawEditor()}
@@ -262,7 +297,6 @@ function bindEditor(){
     };
     card.querySelectorAll('input[data-a=reps]').forEach(inp=>inp.oninput=()=>{day.items[Number(inp.closest('.item').dataset.i)].reps=inp.value});
   });
-  $('#save').onclick=save;
 }
 function blank(ex,type){
   return isTimed(type)?{exercise:ex,sets:1,reps:'30 min',rest:''}:{exercise:ex,sets:3,reps:'8 - 12',rest:90};
