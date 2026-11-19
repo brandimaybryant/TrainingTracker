@@ -160,6 +160,25 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .lr.b{animation-duration:1.05s;animation-direction:reverse}.lr.c{animation-duration:.85s}
 @keyframes lspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.lr{animation-duration:3s}}
+.cal .cw,.cal .cg{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal .cw span{text-align:center;font-size:11px;color:var(--mut);padding-bottom:6px}
+.cd{position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3px;color:var(--fg)}
+.cd.none{pointer-events:none}.cd:disabled{opacity:.35}
+.cd .cb{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.cd .cn{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cd.part .cb{background:conic-gradient(var(--acc) var(--p),#e6eaf6 0)}.cd.part .cn{background:#fff}
+.cd.zero .cb{background:#e6eaf6}.cd.zero .cn{background:#fff}
+.cd.full .cb{background:var(--acc);color:#fff}
+.cd.today .cn{font-weight:800}
+.cd.sel .cb{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--acc)}
+.cd.jr::after,.cd.jl::before{content:'';position:absolute;top:13px;height:20px;background:#ddd6f8;z-index:0}
+.cd.jr::after{left:50%;right:0}.cd.jl::before{left:0;right:50%}
+.wd2{position:absolute;bottom:2px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#f2b92f}
+.stars{display:inline-flex;gap:3px;vertical-align:middle}
+.st{width:15px;height:15px;fill:none;stroke:#c9cfe6;stroke-width:2;stroke-linejoin:round}.st.on{fill:#f2b92f;stroke:#e0a21a}
+.sline{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.gbar.thin{height:6px;margin-top:6px}
+.wb.gold{background:#fdf1d3}.wb.gold .st{width:20px;height:20px}
 .sect{margin:18px 2px 10px}.sect:first-child{margin-top:4px}
 .card.gc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
 .gi{width:44px;height:44px;border-radius:14px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
@@ -245,7 +264,7 @@ const SETS=[1,2,3,4,5], REPS=['4 - 6','6 - 8','8 - 10','8 - 12','12 - 15','15 - 
 const isTimed=t=>/Cardio|Yoga/.test(t);
 const toast=(msg,err)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(err?' err':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200)};
 
-const S={tab:'train', view:'week', pv:'weight', prange:'12w', pex:'', pmetric:'', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null, wopen:false, goals:[], glog:[], hab:{v:'today',date:null,form:null}};
+const S={tab:'train', view:'week', pv:'weight', prange:'12w', pex:'', pmetric:'', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null, wopen:false, goals:[], glog:[], hab:{v:'today',date:null,cal:null,form:null}};
 
 /* ============ data model: plan versions ============ */
 function weekStart(){
@@ -885,6 +904,7 @@ function progWeeks(){
    Goals sheet = versioned definitions (newest valid_from <= date wins per goal_id).
    GoalLog = events: one value per (date, goal_id) for habits you check off (later row wins).
    Everything else (steps, sessions, weight) is read from Daily and Log, never copied. */
+const ICONS_STAR='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
 const nf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const CMP={'>=':(a,b)=>a>=b,'<=':(a,b)=>a<=b};
 const TROPHY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
@@ -917,7 +937,7 @@ function metOn(def,date,M){
 const weekStartOf=d=>{const dt=new Date(d+'T12:00:00');return addDays(d,-((dt.getDay()-weekStart()+7)%7))};
 const weekTarget=def=>Math.max(1,Math.min(7,Number(def.target)||1));
 function weekCount(g,wk,M){let n=0;const td=today();for(let k=0;k<7;k++){const d=addDays(wk,k);if(d>td)break;const df=defAt(g,d);if(df&&df.status==='active'&&metOn(df,d,M).met)n++}return n}
-const MILE_D=[3,7,14,21,30,60,100,150,200,365],MILE_W=[2,4,8,12,26,52];
+const MILE_D=[7,14,30,60,100,365],MILE_W=[2,4,8,12,26,52]; // streak steps: each one earns a star
 /* forward walk: current streak, best streak, dates milestones were reached */
 function runs(g,M){
   const td=today(),weekly=(g.cur.period==='week'),hits=[];let run=0,best=0;
@@ -939,7 +959,8 @@ function runs(g,M){
       else run=0;
     }
   }
-  return {cur:run,best:best,hits:hits};
+  const lad=weekly?MILE_W:MILE_D,next=lad.find(x=>x>run)||null,prev=[0].concat(lad.filter(x=>x<=run)).pop();
+  return {cur:run,best:best,hits:hits,lad:lad,level:lad.filter(x=>x<=best).length,stars:hits.length,next:next,prev:prev};
 }
 function goalProg(g,M){
   const d=g.cur,th=num(d.threshold),vf=g.first;
@@ -973,15 +994,17 @@ function describe(d){
   if(d.source==='weight')return per+' · log your weight';
   return per;
 }
+const STAR_SVG=(on)=>`<svg viewBox="0 0 24 24" class="st ${on?'on':''}" aria-hidden="true"><path d="${ICONS_STAR}"/></svg>`;
+const starRow=(level,total)=>`<span class="stars" role="img" aria-label="${level} of ${total} stars">${Array.from({length:total},(_,i)=>STAR_SVG(i<level)).join('')}</span>`;
 function allWins(){
   const M=dayMaps(),w=[];
   goalList().forEach(g=>{
     if(g.cur.kind==='goal'){const p=goalProg(g,M);if(p.reached)w.push({date:p.date,title:'Goal reached',name:g.cur.name,type:'goal'})}
-    else{const wk=g.cur.period==='week';runs(g,M).hits.forEach(h=>w.push({date:h.date,title:h.n+(wk?'-week':'-day')+' streak',name:g.cur.name,type:'streak',n:h.n}))}
+    else{const wk=g.cur.period==='week';runs(g,M).hits.forEach(h=>w.push({date:h.date,title:'Star earned · '+h.n+(wk?'-week':'-day')+' streak',name:g.cur.name,type:'streak',n:h.n}))}
   });
   return w.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
 }
-const winRow=w=>`<div class="hrow"><div class="wb">${w.type==='goal'?TROPHY:w.n}</div><div class="sp"><b>${esc(w.name)}</b><div class="m">${esc(w.title)}</div></div><span class="m">${esc(fmtLong(w.date))}</span></div>`;
+const winRow=w=>`<div class="hrow"><div class="wb ${w.type==='goal'?'':'gold'}">${w.type==='goal'?TROPHY:STAR_SVG(true)}</div><div class="sp"><b>${esc(w.name)}</b><div class="m">${esc(w.title)}</div></div><span class="m">${esc(fmtLong(w.date))}</span></div>`;
 
 function drawHabits(){
   const H=S.hab,a=$('#app');
@@ -1005,14 +1028,17 @@ function habToday(){
     if(d.source==='steps')bits.push(m.val===undefined?'No steps logged':nf(m.val)+' of '+nf(num(d.threshold))+' steps');
     else if(d.source==='sessions')bits.push(m.val?m.val+(m.val>1?' sessions':' session'):(M.rest(date)?'Rest day':'No session yet'));
     else if(d.source==='weight')bits.push(m.val===undefined?'Not logged yet':wShow(m.val)+' '+wU());
-    if(R.cur>0)bits.push(R.cur+(weekly?(R.cur>1?'-week':'-week'):'-day')+' streak');
+    if(R.cur>0)bits.push(R.cur+(weekly?'-week':'-day')+' streak');
     else if(!bits.length)bits.push(describe(d));
+    const unit=weekly?(R.next-R.cur===1?'week':'weeks'):(R.next-R.cur===1?'day':'days');
+    const star=`<div class="sline">${starRow(R.level,R.lad.length)}${R.next&&R.cur>0?`<span class="m">${R.next-R.cur} ${unit} to next star</span>`:(!R.next?'<span class="m">All stars earned</span>':'')}</div>${R.next&&R.cur>0?`<div class="gbar thin"><i style="width:${Math.round((R.cur-R.prev)/(R.next-R.prev)*100)}%"></i></div>`:''}`;
     return `<div class="hrow"><button class="chk ${m.met?'on':''} ${auto?'auto':''}" data-act="tog" data-g="${esc(g.id)}" ${auto?'disabled':''} aria-label="${esc(d.name)}, ${m.met?'done':'not done'}">${CHECK}</button>
-      <div class="sp"><b>${esc(d.name)}</b><div class="m">${esc(bits.join(' · '))}</div></div>${weekly?`<span class="pillcnt ${cnt>=tg?'ok':''}">${cnt}/${tg} this week</span>`:''}</div>`}).join('');
+      <div class="sp"><b>${esc(d.name)}</b><div class="m">${esc(bits.join(' · '))}</div>${star}</div>${weekly?`<span class="pillcnt ${cnt>=tg?'ok':''}">${cnt}/${tg} this week</span>`:''}</div>`}).join('');
   const C=2*Math.PI*34,off=C*(1-(hs.length?done/hs.length:0));
   return `<div class="card">${nav}<div class="row" style="gap:16px"><svg class="ring" viewBox="0 0 80 80" role="img" aria-label="${done} of ${hs.length} done"><circle cx="40" cy="40" r="34" fill="none" stroke="#e8edfa" stroke-width="9"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fg)">${done}/${hs.length}</text></svg>
     <div class="sp"><div class="big" style="font-size:26px">${done===hs.length?'All done':done+' of '+hs.length+' done'}</div><div class="m" style="margin-top:4px">${date===td?'today':esc(fmtFull(date))}</div></div></div></div>
-    <div class="card">${rows}</div>`;
+    <div class="card">${rows}</div>
+    ${habCal(M)}`;
 }
 const ICONS={
  weight:'<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/>',
@@ -1029,22 +1055,58 @@ const ICON_NAMES={weight:'Weight',arm:'Training',meal:'Meals',steps:'Steps',hear
 const autoIcon=src=>src==='weight'?'weight':src==='sessions'?'arm':src==='steps'?'steps':'star';
 const iconKey=d=>ICONS[d.tag]?d.tag:autoIcon(d.source);
 const iconSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||ICONS.star}</svg>`;
+/* month calendar: ring = share of habits done that day, solid = all done, joined solid days = a streak, gold dot = star or trophy earned */
+function habCal(M){
+  const H=S.hab,td=today(),sel=H.date||td,key=H.cal||sel.slice(0,7),Y=Number(key.slice(0,4)),Mo=Number(key.slice(5,7));
+  const dim=new Date(Y,Mo,0).getDate(),first=Y+'-'+pad(Mo)+'-01',lead=(new Date(first+'T12:00:00').getDay()-weekStart()+7)%7;
+  const hsAll=goalList().filter(g=>g.cur.kind==='habit'),wins=new Set(allWins().map(w=>w.date));
+  const status=d=>{if(d>td)return null;let exp=0,met=0;
+    hsAll.forEach(g=>{const df=defAt(g,d);if(!df||df.status!=='active')return;const m=metOn(df,d,M).met;
+      if(m){exp++;met++}else if(df.period==='week'||(df.source==='sessions'&&M.rest(d))){}else exp++});
+    return exp?{r:met/exp}:null};
+  const cells=[];for(let k=0;k<lead;k++)cells.push(null);
+  for(let n=1;n<=dim;n++)cells.push(Y+'-'+pad(Mo)+'-'+pad(n));
+  while(cells.length%7)cells.push(null);
+  const st=cells.map(d=>d?status(d):null),full=i=>!!st[i]&&st[i].r===1;
+  const mname=new Date(Y,Mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const html=cells.map((d,i)=>{
+    if(!d)return '<span class="cd none"></span>';
+    const x=st[i],n=Number(d.slice(8)),cls=['cd'];
+    if(x)cls.push(x.r===1?'full':x.r>0?'part':'zero');
+    if(full(i)&&i%7<6&&full(i+1))cls.push('jr');if(full(i)&&i%7>0&&full(i-1))cls.push('jl');
+    if(d===td)cls.push('today');if(d===sel)cls.push('sel');
+    return `<button class="${cls.join(' ')}" data-act="cday" data-d="${d}" ${d>td?'disabled':''} aria-label="${esc(fmtFull(d))}"><span class="cb" style="--p:${x?Math.round(x.r*360):0}deg"><span class="cn">${n}</span></span>${wins.has(d)?'<i class="wd2"></i>':''}</button>`;
+  }).join('');
+  const wdays=dayOrder().map(w=>`<span>${DAYS[w].slice(0,2)}</span>`).join('');
+  return `<div class="card"><div class="row" style="margin-bottom:10px"><button class="roundbtn sm" data-act="cprev" aria-label="Previous month">‹</button><div class="sp" style="text-align:center;font-weight:700">${esc(mname)}</div><button class="roundbtn sm" data-act="cnext" aria-label="Next month" ${key>=td.slice(0,7)?'disabled':''}>›</button></div>
+    <div class="cal"><div class="cw">${wdays}</div><div class="cg">${html}</div></div>
+    <p class="m" style="margin:10px 0 0;text-align:center">Ring: habits done · Solid: all done · Joined: a streak · Gold dot: star or trophy</p></div>`;
+}
 function habGoals(){
   const M=dayMaps(),td=today();
   const hs=liveGoals('habit').map(g=>({g:g,r:runs(g,M)})).sort((a,b)=>(a.g.cur.status==='active'?0:1)-(b.g.cur.status==='active'?0:1)||b.r.cur-a.r.cur).map(x=>x.g);
   /* goals: closest to reached first; goals with no measurable progress after those; reached ones last */
-  const gs=liveGoals('goal').map(g=>({g:g,p:goalProg(g,M)})).sort((a,b)=>(a.p.reached?1:0)-(b.p.reached?1:0)||b.p.pct-a.p.pct).map(x=>x);
+  const gs=liveGoals('goal').map(g=>({g:g,p:goalProg(g,M)})).filter(x=>!x.p.reached).sort((a,b)=>(a.p.reached?1:0)-(b.p.reached?1:0)||b.p.pct-a.p.pct).map(x=>x);
   const hcard=g=>{const R=runs(g,M),wk=g.cur.period==='week';
-    return `<button class="card gc" data-act="edit" data-g="${esc(g.id)}"><span class="gi">${iconSvg(iconKey(g.cur))}</span><div class="sp"><b>${esc(g.cur.name)}</b><div class="m">${esc(describe(g.cur))}${g.cur.status==='active'?'':' · '+esc(g.cur.status)}</div>${R.cur>0?`<div class="m" style="margin-top:4px;color:var(--acc);font-weight:600">${R.cur}${wk?'-week':'-day'} streak</div>`:''}</div></button>`};
-  const gcard=x=>`<button class="card gc" data-act="edit" data-g="${esc(x.g.id)}"><span class="gi">${x.p.reached?CHECK:iconSvg(iconKey(x.g.cur))}</span><div class="sp"><b>${esc(x.g.cur.name)}</b><div class="m">${esc(describe(x.g.cur))}</div><div class="gbar"><i style="width:${x.p.pct}%"></i></div><div class="m" style="margin-top:6px">${esc(x.p.text)}</div></div></button>`;
+    return `<button class="card gc" data-act="edit" data-g="${esc(g.id)}"><span class="gi">${iconSvg(iconKey(g.cur))}</span><div class="sp"><b>${esc(g.cur.name)}</b><div class="m">${esc(describe(g.cur))}${g.cur.status==='active'?'':' · '+esc(g.cur.status)}</div><div class="sline">${starRow(R.level,R.lad.length)}${R.cur>0?`<span class="m" style="color:var(--acc);font-weight:600">${R.cur}${wk?'-week':'-day'} streak</span>`:''}</div></div></button>`};
+  const gcard=x=>`<button class="card gc" data-act="edit" data-g="${esc(x.g.id)}"><span class="gi">${iconSvg(iconKey(x.g.cur))}</span><div class="sp"><b>${esc(x.g.cur.name)}</b><div class="m">${esc(describe(x.g.cur))}</div><div class="gbar"><i style="width:${x.p.pct}%"></i></div><div class="m" style="margin-top:6px">${esc(x.p.text)}</div></div></button>`;
   return `<div class="row sect"><h2 class="sp" style="margin:0">Habits</h2><button class="plus" data-act="newh" aria-label="Add habit"></button></div>
     ${hs.length?hs.map(hcard).join(''):'<div class="card"><p class="m" style="margin:0">A habit repeats every day or a few times a week.</p></div>'}
     <div class="row sect"><h2 class="sp" style="margin:0">Goals</h2><button class="plus" data-act="newg" aria-label="Add goal"></button></div>
     ${gs.length?gs.map(gcard).join(''):'<div class="card"><p class="m" style="margin:0">A goal has an end point, like reaching a weight or finishing 50 sessions.</p></div>'}`;
 }
 function habWins(){
-  const w=allWins();
-  return `<div class="card"><h2>Wins</h2>${w.length?w.map(winRow).join(''):'<p class="m" style="margin:0">Your wins show up here: reaching a goal or building a streak.</p>'}</div>`;
+  const M=dayMaps(),gl=goalList(),trophies=[],shelf=[];let stars=0;
+  gl.forEach(g=>{
+    if(g.cur.kind==='goal'){const p=goalProg(g,M);if(p.reached)trophies.push({date:p.date,title:(p.text.replace(/^Reached [^ ]+ ?/,'')?'Goal reached '+p.text.replace(/^Reached [^ ]+ ?/,''):'Goal reached'),name:g.cur.name,type:'goal'})}
+    else{const R=runs(g,M);stars+=R.stars;if(R.stars||R.cur>0)shelf.push({g:g,R:R})}
+  });
+  trophies.sort((a,b)=>a.date<b.date?1:-1);shelf.sort((a,b)=>b.R.stars-a.R.stars);
+  const tr=trophies.map(t=>`<div class="hrow"><div class="wb">${TROPHY}</div><div class="sp"><b>${esc(t.name)}</b><div class="m">${esc(t.title)}</div></div><span class="m">${esc(fmtLong(t.date))}</span></div>`).join('');
+  const sh=shelf.map(x=>{const wk=x.g.cur.period==='week';return `<div class="hrow"><span class="gi">${iconSvg(iconKey(x.g.cur))}</span><div class="sp"><b>${esc(x.g.cur.name)}</b><div class="sline">${starRow(x.R.level,x.R.lad.length)}</div><div class="m">${x.R.stars} ${x.R.stars===1?'star':'stars'} earned · best streak ${x.R.best}${wk?' weeks':' days'}</div></div></div>`}).join('');
+  return `<div class="card"><div class="row" style="gap:18px"><div class="sp"><div class="big" style="font-size:34px">${stars}</div><div class="m" style="margin-top:4px">${stars===1?'star':'stars'} collected</div></div><div class="sp"><div class="big" style="font-size:34px">${trophies.length}</div><div class="m" style="margin-top:4px">${trophies.length===1?'trophy':'trophies'}</div></div></div></div>
+    <div class="card"><h2>Trophies</h2>${tr||'<p class="m" style="margin:0">Reach a goal and it lands here for good.</p>'}</div>
+    <div class="card"><h2>Stars</h2>${sh||'<p class="m" style="margin:0">Keep a habit going to earn your first star: 2 weeks for a weekly habit, 7 days for a daily one.</p>'}</div>`;
 }
 const newForm=kind=>({id:null,icon:null,kind:kind,name:'',period:'day',target:3,source:'manual',comparator:'<=',threshold:'',from:today()});
 const editForm=g=>{const d=g.cur;return {id:g.id,paused:d.status==='paused',icon:ICONS[d.tag]?d.tag:null,kind:d.kind,name:d.name,period:d.period||'day',target:Number(d.target)||3,source:d.source||'manual',comparator:d.comparator||'<=',
@@ -1104,8 +1166,10 @@ function bindHabits(){
       const row={date:date,created_at:today(),goal_id:g.id,value:on?0:1};S.glog.push(row);drawHabits();
       try{await store.append('GoalLog',[row],true)}catch(err){S.glog=S.glog.filter(r=>r!==row);drawHabits();toast('Could not save: '+(err.message||err),true)}
     }
-    else if(act==='dprev'){H.date=addDays(H.date||today(),-1);drawHabits()}
-    else if(act==='dnext'){const n=addDays(H.date||today(),1);H.date=n>=today()?null:n;drawHabits()}
+    else if(act==='cprev'||act==='cnext'){const k=H.cal||(H.date||today()).slice(0,7);const y=Number(k.slice(0,4)),m=Number(k.slice(5,7))+(act==='cnext'?1:-1);const d=new Date(y,m-1,1);H.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);drawHabits()}
+    else if(act==='cday'){H.date=b.dataset.d===today()?null:b.dataset.d;H.cal=b.dataset.d.slice(0,7);drawHabits();scrollTo(0,0)}
+    else if(act==='dprev'){H.date=addDays(H.date||today(),-1);H.cal=H.date.slice(0,7);drawHabits()}
+    else if(act==='dnext'){const n=addDays(H.date||today(),1);H.date=n>=today()?null:n;H.cal=(H.date||today()).slice(0,7);drawHabits()}
     else if(act==='newh'||act==='newg'){H.v='goals';H.form=newForm(act==='newh'?'habit':'goal');drawHabits();scrollTo(0,0)}
     else if(act==='edit'){H.form=editForm(goalList().find(x=>x.id===b.dataset.g));drawHabits();scrollTo(0,0)}
     else if(act==='fcancel'){H.form=null;drawHabits()}
