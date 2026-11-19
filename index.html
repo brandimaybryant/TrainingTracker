@@ -150,6 +150,14 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .card.link{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.card.link:active{transform:scale(.985)}
 .go{width:20px;height:20px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .stats.s2{grid-template-columns:repeat(2,1fr)}.stats i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
+.lbox{width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 8px 30px rgba(60,70,130,.22);display:flex;align-items:center;justify-content:center}
+#loader{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(233,238,251,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+#loader.show{pointer-events:auto;opacity:1;transition:opacity .18s .15s}
+#loader svg{width:48px;height:48px;overflow:visible}
+.lr{fill:none;stroke-width:4;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:lspin 1.3s linear infinite}
+.lr.b{animation-duration:1.05s;animation-direction:reverse}.lr.c{animation-duration:.85s}
+@keyframes lspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lr{animation-duration:3s}}
 .ring{width:84px;height:84px;flex:none}
 .hrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);width:100%;text-align:left}
 .hrow:first-child{border-top:0}.card>.row+.hrow{margin-top:8px}.hrow.lnk{cursor:pointer}
@@ -188,6 +196,7 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 <div class="navwrap"><div class="goo"><div class="bar"></div><div class="slot" id="bumpslot"><div class="bump"></div></div></div>
 <div class="slot" id="discslot" style="pointer-events:none"><div class="disc"></div></div><nav id="nav"></nav></div>
 <div id="over"></div>
+<div id="loader" role="status" aria-live="polite" aria-label="Saving"><div class="lbox"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="lr a" cx="24" cy="24" r="19" stroke="#8b79df" stroke-dasharray="88 32"/><circle class="lr b" cx="24" cy="24" r="12.5" stroke="#5b84d6" stroke-dasharray="58 21"/><circle class="lr c" cx="24" cy="24" r="6.5" stroke="#a99be8" stroke-dasharray="30 11"/></svg></div></div>
 <div id="toast" class="toast hide"></div>
 
 <script>
@@ -195,11 +204,21 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const run=(fn,...a)=>new Promise((ok,err)=>google.script.run.withSuccessHandler(ok).withFailureHandler(err)[fn](...a));
 const mock = window.__MOCK__ || null;
-const store = {
+/* every read and write shows the loader, so a slow save never looks like nothing happened (taps are blocked meanwhile) */
+let busyN=0;
+function withBusy(p){busyN++;const el=document.getElementById('loader');if(el)el.classList.add('show');
+  const done=()=>{busyN=Math.max(0,busyN-1);if(!busyN&&el)el.classList.remove('show')};
+  return p.then(v=>{done();return v},e=>{done();throw e})}
+const rawStore = {
   read: n => HAS_GAS ? run('apiRead',n) : Promise.resolve(JSON.parse(JSON.stringify(mock[n]||[]))),
   append: (n,rows) => HAS_GAS ? run('apiAppend',n,rows) : (mock[n]=(mock[n]||[]).concat(rows), Promise.resolve(rows.length)),
   replacePlan: (vf,rows) => HAS_GAS ? run('apiReplacePlanVersion',vf,rows)
     : (mock.Plan=mock.Plan.filter(r=>String(r.valid_from).slice(0,10)!==vf).concat(rows), Promise.resolve(rows.length))
+};
+const store = {
+  read: n => withBusy(rawStore.read(n)),
+  append: (n,rows,quiet) => quiet?rawStore.append(n,rows):withBusy(rawStore.append(n,rows)),
+  replacePlan: (vf,rows) => withBusy(rawStore.replacePlan(vf,rows))
 };
 
 /* ============ helpers ============ */
@@ -1048,7 +1067,7 @@ function bindHabits(){
     if(act==='tog'){
       const g=goalList().find(x=>x.id===b.dataset.g),date=H.date||today(),M=dayMaps(),d=defAt(g,date),on=metOn(d,date,M).met;
       const row={date:date,created_at:today(),goal_id:g.id,value:on?0:1};S.glog.push(row);drawHabits();
-      try{await store.append('GoalLog',[row])}catch(err){S.glog=S.glog.filter(r=>r!==row);drawHabits();toast('Could not save: '+(err.message||err),true)}
+      try{await store.append('GoalLog',[row],true)}catch(err){S.glog=S.glog.filter(r=>r!==row);drawHabits();toast('Could not save: '+(err.message||err),true)}
     }
     else if(act==='dprev'){H.date=addDays(H.date||today(),-1);drawHabits()}
     else if(act==='dnext'){const n=addDays(H.date||today(),1);H.date=n>=today()?null:n;drawHabits()}
