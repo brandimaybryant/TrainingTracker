@@ -128,7 +128,9 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .roundbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .big{font-size:40px;font-weight:700;letter-spacing:-1px;line-height:1}
 .unit{font-size:15px;color:var(--mut);font-weight:600;margin-left:4px;letter-spacing:0}
-.plus{width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;font-size:26px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.plus{width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;font-size:0;line-height:0;position:relative;flex:none;display:inline-block;transition:transform .15s}
+.plus::before,.plus::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:2.5px;margin:-1.25px 0 0 -8px;border-radius:2px;background:currentColor}
+.plus::after{transform:rotate(90deg)}
 .chart{display:block;width:100%;height:auto;margin-top:8px}
 .weekdots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center}
 .wd{font-size:12px;color:var(--mut);font-weight:600}
