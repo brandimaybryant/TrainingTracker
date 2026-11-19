@@ -281,7 +281,7 @@ const SETS=[1,2,3,4,5], REPS=['4 - 6','6 - 8','8 - 10','8 - 12','12 - 15','15 - 
 const isTimed=t=>/Cardio|Yoga/.test(t);
 const toast=(msg,err)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(err?' err':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200)};
 
-const S={tab:'train', view:'week', pv:'weight', prange:'12w', pex:'', pmetric:'', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null, wopen:false, goals:[], glog:[], hab:{v:'today',date:null,cal:null,form:null}};
+const S={tab:'train', view:'week', pv:'weight', prange:'12w', pex:'', pmetric:'', plan:[], ex:[], settings:[], log:[], daily:[], sess:null, hview:'main', loaded:false, err:null, draft:null, wopen:false, goals:[], glog:[], food:[], fd:{date:null,form:null}, hab:{v:'today',date:null,cal:null,form:null}};
 
 /* ============ data model: plan versions ============ */
 function weekStart(){
@@ -335,15 +335,14 @@ function drawNav(){
 function draw(){
   drawNav();
   setFab(null);
-  const a=$('#app');
+  const a=$('#app');a.onclick=null;
   if(S.err){a.innerHTML=`<div class="card"><h2>Could not load</h2><p class="m">${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`;$('#retry').onclick=boot;return}
   if(!S.loaded){a.innerHTML='<p class="sub">Loading…</p>';return}
   if(S.tab==='train') return S.view==='edit'?drawEditor():S.view==='log'?drawLog():drawWeek();
   if(S.tab==='home') return S.hview==='settings'?drawSettings():drawHome();
   if(S.tab==='progress') return drawProgress();
   if(S.tab==='habits') return drawHabits();
-  const names={food:'Food diary'};
-  a.innerHTML=`<h1>${names[S.tab]}</h1><div class="soon">Coming in a later step.</div>`;
+  if(S.tab==='food') return drawFood();
 }
 
 /* ============ Train tab: current plan ============ */
@@ -766,6 +765,47 @@ function drawHome(){
   a.querySelectorAll('[data-go]').forEach(c=>{c.onclick=()=>goTo(c.dataset.go);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goTo(c.dataset.go)}}});
 }
 
+
+/* ============ Food diary ============ */
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const MEALS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner']];
+function foodEff(){const m={};S.food.forEach((r,i)=>{m[r.entry_id||('old-'+i)]=r});return Object.keys(m).map(k=>m[k]).filter(r=>!(r.deleted==1||r.deleted==='TRUE'||r.deleted===true))}
+const newFood=()=>({id:null,text:'',kcal:'',meal:'',time:'',keep:null});
+function drawFood(){
+  const D=S.fd,a=$('#app'),td=today(),date=D.date||td;if(!D.form)D.form=newFood();const F=D.form;
+  const rows=foodEff().filter(r=>d10(r.date)===date);
+  const goal=num(getSetting('kcal_goal','')),eaten=rows.reduce((t,r)=>t+(num(r.kcal)||0),0),has=rows.some(r=>num(r.kcal)!=='');
+  let big,sub;
+  if(goal===''){big=has?nf(eaten)+' kcal':'No goal set';sub=has?'eaten · set a daily goal in Settings to see what is left':'Set a daily calorie goal in Settings'}
+  else if(!has){big=nf(goal)+' kcal';sub='daily goal'}
+  else if(eaten<=goal){big=nf(goal-eaten)+' kcal left';sub=nf(eaten)+' eaten of '+nf(goal)}
+  else{big=nf(eaten-goal)+' kcal over';sub=nf(eaten)+' eaten of '+nf(goal)}
+  const nav=`<div class="row" style="margin-bottom:12px"><button class="roundbtn sm" data-act="dprev" aria-label="Previous day">‹</button><div class="sp" style="text-align:center;font-weight:700">${date===td?'Today':esc(fmtFull(date))}</div><button class="roundbtn sm" data-act="dnext" aria-label="Next day" ${date>=td?'disabled':''}>›</button></div>`;
+  const grp=MEALS.concat([['','Other']]).map(g=>{const l=rows.filter(r=>(r.meal||'')===g[0]);if(!l.length)return '';
+    return `<div class="fgrp"><div class="m" style="font-weight:700">${g[1]}</div>${l.map(r=>`<button class="hrow lnk" data-act="fedit" data-id="${esc(r.entry_id||'')}" aria-label="Edit ${esc(r.item)}"><div class="sp"><b>${esc(r.item)}</b></div><span class="m">${num(r.kcal)!==''?nf(num(r.kcal))+' kcal':''}</span></button>`).join('')}</div>`}).join('');
+  a.innerHTML=`<h1>Food</h1><div class="card">${nav}<div class="big" style="font-size:30px">${esc(big)}</div><div class="m" style="margin-top:4px">${esc(sub)}</div></div>
+   <div class="card"><h2 style="margin-top:0">${F.id?'Edit entry':'Add food'}</h2>
+    <label class="f" for="ftext">What did you eat?</label><input id="ftext" value="${esc(F.text)}" placeholder="e.g. Oats with berries" autocomplete="off">
+    <label class="f" for="fkcal" style="margin-top:12px">Calories (optional)</label><input id="fkcal" inputmode="numeric" value="${esc(F.kcal)}" placeholder="kcal">
+    <label class="f" style="margin-top:12px">Meal</label><div class="chips2">${MEALS.map(m=>`<button class="chip ${F.meal===m[0]?'on':''}" data-act="fmeal" data-v="${m[0]}" aria-pressed="${F.meal===m[0]}">${m[1]}</button>`).join('')}</div>
+    <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="fsave">${F.id?'Save':'Add'}</button>${F.id?'<button class="btn ghost" data-act="fcancel">Cancel</button><button class="plain" data-act="fdel" style="margin-left:auto">Delete</button>':''}</div></div>
+   <div class="card">${grp||'<p class="m" style="margin:0">Nothing logged for this day yet.</p>'}</div>`;
+  const rd=()=>{F.text=$('#ftext').value;F.kcal=$('#fkcal').value};
+  a.onclick=async e=>{
+    const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act;
+    if(act==='dprev'||act==='dnext'){rd();D.date=addDays(date,act==='dprev'?-1:1);D.form=newFood();drawFood();return}
+    if(act==='fmeal'){rd();F.meal=F.meal===b.dataset.v?'':b.dataset.v;drawFood();return}
+    if(act==='fedit'){const r=rows.find(x=>String(x.entry_id||'')===b.dataset.id);if(!r)return;D.form={id:r.entry_id,text:r.item,kcal:num(r.kcal)===''?'':String(num(r.kcal)),meal:r.meal||'',time:r.time||'',keep:r};drawFood();scrollTo(0,0);return}
+    if(act==='fcancel'){D.form=newFood();drawFood();return}
+    const mk=extra=>{const k=F.keep;return Object.assign({date:k?d10(k.date):date,created_at:today(),time:k?k.time:new Date().toTimeString().slice(0,5),meal:F.meal,item:F.text.trim(),quantity:'',kcal:F.kcal.trim()===''?'':num(F.kcal),entry_id:F.id||gid(),deleted:''},extra||{})};
+    if(act==='fsave'){rd();
+      if(!F.text.trim()){toast('Write what you ate',true);return}
+      if(F.kcal.trim()!==''&&(num(F.kcal)===''||num(F.kcal)<0||num(F.kcal)>10000)){toast('Enter calories like 350, or leave it empty',true);return}
+      const row=mk();try{await store.append('Food',[row]);S.food.push(row);D.form=newFood();drawFood();toast(F.id?'Saved':'Added')}catch(err){toast('Could not save: '+(err.message||err),true)}return}
+    if(act==='fdel'){rd();const row=mk({deleted:1});try{await store.append('Food',[row]);S.food.push(row);D.form=newFood();drawFood();toast('Deleted')}catch(err){toast('Could not delete: '+(err.message||err),true)}}
+  };
+}
+
 /* ============ Settings ============ */
 function drawSettings(){
   const a=$('#app'),ws=getSetting('week_start','0'),kc=getSetting('kcal_goal','');
@@ -938,13 +978,14 @@ function goalList(){
 const defAt=(g,date)=>{let d=null;g.vers.forEach(v=>{if(v.vf<=date)d=v.r});return d};
 const liveGoals=kind=>goalList().filter(g=>g.cur.status!=='archived'&&g.cur.kind===kind);
 function dayMaps(){
-  const steps={},wt={},sess={},chk={},seen={};
+  const steps={},wt={},sess={},chk={},seen={},food={};
+  foodEff().forEach(r=>{if(r.meal)food[d10(r.date)+'|'+r.meal]=1});
   S.daily.forEach(r=>{const d=d10(r.date),s=num(r.steps),w=num(r.weight_kg);if(s!=='')steps[d]=s;if(w!=='')wt[d]=w});
   S.log.forEach(r=>{const d=d10(r.date),k=d+'|'+(r.session_id||r.session_type);if(!seen[k]){seen[k]=1;sess[d]=(sess[d]||0)+1}});
   S.glog.forEach(r=>{chk[d10(r.date)+'|'+r.goal_id]=num(r.value)});
   const rest={};
   M_restDay=d=>{if(d in rest)return rest[d];const vf=versionInForce(d);return rest[d]=!!vf&&planFor(vf)[new Date(d+'T12:00:00').getDay()].type==='Rest'};
-  return {steps:steps,wt:wt,sess:sess,chk:chk,rest:M_restDay};
+  return {steps:steps,wt:wt,sess:sess,chk:chk,food:food,rest:M_restDay};
 }
 let M_restDay=()=>false;
 function metOn(def,date,M){
@@ -953,6 +994,7 @@ function metOn(def,date,M){
   if(src==='steps'){const v=M.steps[date];return {met:v!==undefined&&(th===''||cmp(v,th)),val:v}}
   if(src==='sessions'){const v=M.sess[date]||0;return {met:v>=(th===''?1:th),val:v}}
   if(src==='weight'){const v=M.wt[date];return {met:v!==undefined,val:v}}
+  if(src.indexOf('food_')===0){const ok=!!M.food[date+'|'+src.slice(5)];return {met:ok,val:ok?1:0}}
   return {met:false}
 }
 const weekStartOf=d=>{const dt=new Date(d+'T12:00:00');return addDays(d,-((dt.getDay()-weekStart()+7)%7))};
@@ -1013,6 +1055,7 @@ function describe(d){
   if(d.source==='steps')return per+(t===''?' · log your steps':' · at least '+nf(t)+' steps');
   if(d.source==='sessions')return per+' · training session';
   if(d.source==='weight')return per+' · log your weight';
+  if(d.source&&d.source.indexOf('food_')===0)return per+' · log '+d.source.slice(5);
   return per;
 }
 const STAR_SVG=(on)=>`<svg viewBox="0 0 24 24" class="st ${on?'on':''}" aria-hidden="true"><path d="${ICONS_STAR}"/></svg>`;
@@ -1050,6 +1093,7 @@ function habToday(){
     if(d.source==='steps')bits.push(m.val===undefined?'No steps logged':nf(m.val)+(num(d.threshold)===''?' steps':' of '+nf(num(d.threshold))+' steps'));
     else if(d.source==='sessions')bits.push(m.val?m.val+(m.val>1?' sessions':' session'):(M.rest(date)?'Rest day':'No session yet'));
     else if(d.source==='weight')bits.push(m.val===undefined?'Not logged yet':wShow(m.val)+' '+wU());
+    else if(d.source.indexOf('food_')===0)bits.push(m.met?cap(d.source.slice(5))+' logged':cap(d.source.slice(5))+' not logged yet');
     if(R.cur>0)bits.push(R.cur+(weekly?'-week':'-day')+' streak');
     else if(!bits.length)bits.push(describe(d));
     const unit=weekly?(R.next-R.cur===1?'week':'weeks'):(R.next-R.cur===1?'day':'days');
@@ -1074,7 +1118,7 @@ const ICONS={
  star:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'
 };
 const ICON_NAMES={weight:'Weight',arm:'Training',meal:'Meals',steps:'Steps',heart:'Health',sleep:'Sleep',water:'Water',read:'Reading',star:'Other'};
-const autoIcon=src=>src==='weight'?'weight':src==='sessions'?'arm':src==='steps'?'steps':'star';
+const autoIcon=src=>src==='weight'?'weight':src==='sessions'?'arm':src==='steps'?'steps':(src||'').indexOf('food_')===0?'meal':'star';
 const iconKey=d=>ICONS[d.tag]?d.tag:autoIcon(d.source);
 const iconSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||ICONS.star}</svg>`;
 /* month calendar: ring = share of habits done that day, solid = all done, joined solid days = a streak, gold dot = star or trophy earned */
@@ -1155,7 +1199,7 @@ const editForm=g=>{const d=g.cur;return {id:g.id,paused:d.status==='paused',icon
   threshold:d.source==='weight'?String(wShow(d.threshold)):String(d.threshold==null?'':d.threshold),from:today()}};
 function habForm(){
   const F=S.hab.form,isH=F.kind==='habit',isNew=!F.id;
-  const srcs=isH?[['manual','I check it off'],['steps','Log my steps'],['sessions','Training session'],['weight','Log my weight']]:[['manual','I mark it done'],['weight','Weight'],['sessions','Number of sessions']];
+  const srcs=isH?[['manual','I check it off'],['steps','Log my steps'],['sessions','Training session'],['weight','Log my weight'],['food_breakfast','Log breakfast in Food'],['food_lunch','Log lunch in Food'],['food_dinner','Log dinner in Food']]:[['manual','I mark it done'],['weight','Weight'],['sessions','Number of sessions']];
   const needTh=(isH&&F.source==='steps')||(!isH&&(F.source==='weight'||F.source==='sessions'));
   const thLab=F.source==='steps'?'Daily step goal (optional, leave empty to just log steps)':F.source==='weight'?`Goal weight (${wU()})`:'Sessions to complete';
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${isNew?'New '+(isH?'habit':'goal'):'Edit '+(isH?'habit':'goal')}</h2><button class="btn sm ghost" data-act="fcancel">Cancel</button></div>
@@ -1245,8 +1289,8 @@ function bindHabits(){
 async function boot(){
   S.err=null;S.loaded=false;draw();
   try{
-    const r=await Promise.all([store.read('Plan'),store.read('Exercises'),store.read('Settings'),store.read('Log'),store.read('Daily'),store.read('Goals'),store.read('GoalLog')]);
-    S.plan=r[0];S.ex=r[1];S.settings=r[2];S.log=r[3];S.daily=r[4];S.goals=r[5];S.glog=r[6];S.loaded=true;
+    const r=await Promise.all([store.read('Plan'),store.read('Exercises'),store.read('Settings'),store.read('Log'),store.read('Daily'),store.read('Goals'),store.read('GoalLog'),store.read('Food')]);
+    S.plan=r[0];S.ex=r[1];S.settings=r[2];S.log=r[3];S.daily=r[4];S.goals=r[5];S.glog=r[6];S.food=r[7]||[];S.loaded=true;
   }catch(e){S.err=e.message||String(e)}
   draw();
 }
