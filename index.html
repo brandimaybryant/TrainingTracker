@@ -738,7 +738,8 @@ function sessionsFor(name){
 }
 function progLifts(){
   const last={};S.log.forEach(r=>{const d=d10(r.date);if(r.exercise&&(!last[r.exercise]||d>last[r.exercise]))last[r.exercise]=d});
-  const names=Object.keys(last).sort((a,b)=>last[b]<last[a]?-1:last[b]>last[a]?1:a.localeCompare(b));
+  const hasData=n=>{const ms=METRICS[kindOf(n,'')]||METRICS.weights;return sessionsFor(n).some(x=>ms.some(m=>x[m[0]]>0))};
+  const names=Object.keys(last).filter(hasData).sort((a,b)=>last[b]<last[a]?-1:last[b]>last[a]?1:a.localeCompare(b));
   if(!names.length)return emptyCard('No sessions logged yet. Your lifts will chart here after your first workout.');
   if(!S.pex||!names.includes(S.pex))S.pex=names[0];
   const kind=kindOf(S.pex,''),mets=METRICS[kind]||METRICS.weights;
