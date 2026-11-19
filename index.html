@@ -207,7 +207,7 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .ipick.on{background:var(--acc);color:#fff}
 .ring{width:84px;height:84px;flex:none}
 .hrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);width:100%;text-align:left}
-.hrow:first-child{border-top:0}.card>.row+.hrow{margin-top:8px}.hrow.lnk{cursor:pointer}
+.hrow:first-child{border-top:0}.card>.row+.hrow{margin-top:8px}.hrow.lnk{cursor:pointer}.kc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.kc b{font-size:20px}.kc .m{font-size:12px}
 .chk{width:36px;height:36px;border-radius:50%;border:2px solid #cfd6ee;background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
 .chk svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:none}
 .chk.on{background:var(--acc);border-color:var(--acc)}.chk.on svg{display:block}.chk.auto{cursor:default;opacity:.95}
@@ -784,7 +784,7 @@ function drawFood(){
   const ring=`<svg class="ring" style="width:96px;height:96px" viewBox="0 0 100 100" role="img" aria-label="${esc(big)}"><circle cx="50" cy="50" r="40" fill="none" stroke="#e8edfa" stroke-width="10"/>${arc>0?`<circle cx="50" cy="50" r="40" fill="none" stroke="${over?'#e0875f':'var(--acc)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-arc)).toFixed(1)}" transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .5s"/>`:''}</svg>`;
   const nav=`<div class="row" style="margin-bottom:12px"><button class="roundbtn sm" data-act="dprev" aria-label="Previous day">‹</button><div class="sp" style="text-align:center;font-weight:700">${date===td?'Today':esc(fmtFull(date))}</div><button class="roundbtn sm" data-act="dnext" aria-label="Next day" ${date>=td?'disabled':''}>›</button></div>`;
   const grp=MEALS.concat([['','Other']]).map(g=>{const l=rows.filter(r=>(r.meal||'')===g[0]);if(!l.length)return '';
-    return `<div class="fgrp"><div class="m" style="font-weight:700">${g[1]}</div>${l.map(r=>`<button class="hrow lnk" data-act="fedit" data-id="${esc(r.entry_id||'')}" aria-label="Edit ${esc(r.item)}"><div class="sp"><b>${esc(r.item)}</b></div><span class="m">${num(r.kcal)!==''?nf(num(r.kcal))+' kcal':''}</span></button>`).join('')}</div>`}).join('');
+    return `<div class="fgrp"><div class="m" style="font-weight:700">${g[1]}</div>${l.map(r=>`<button class="hrow lnk" data-act="fedit" data-id="${esc(r.entry_id||'')}" aria-label="Edit ${esc(r.item)}"><div class="sp"><b>${esc(r.item)}</b></div>${num(r.kcal)!==''?`<span class="kc"><b>${nf(num(r.kcal))}</b><span class="m">kcal</span></span>`:''}</button>`).join('')}</div>`}).join('');
   a.innerHTML=`<h1>Food</h1><div class="card">${nav}<div class="row" style="gap:16px">${ring}<div class="sp"><div class="big" style="font-size:30px">${esc(big)}</div><div class="m" style="margin-top:4px">${esc(sub)}</div></div></div></div>
    <div class="card"><h2 style="margin-top:0">${F.id?'Edit entry':'Add food'}</h2>
     <label class="f" for="ftext">What did you eat?</label><input id="ftext" value="${esc(F.text)}" placeholder="e.g. Oats with berries" autocomplete="off">
