@@ -174,6 +174,22 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .cd.jr::after,.cd.jl::before{content:'';position:absolute;top:13px;height:20px;background:#ddd6f8;z-index:0}
 .cd.jr::after{left:50%;right:0}.cd.jl::before{left:0;right:50%}
 .wd2{position:absolute;bottom:2px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#f2b92f}
+.hero{text-align:center}.hero.dim .cup{filter:grayscale(.85);opacity:.55}
+.herocup{position:relative;width:150px;height:130px;margin:0 auto 6px}
+.cup{width:56px;height:56px}.cup.xl{width:120px;height:120px;display:block;margin:6px auto 0;filter:drop-shadow(0 8px 14px rgba(232,150,15,.35))}
+.tw{position:absolute;width:18px;height:18px;fill:#f2b92f;stroke:#e0a21a;stroke-width:1.5;stroke-linejoin:round;animation:twk 2.2s ease-in-out infinite}
+.tw.t1{left:6px;top:14px}.tw.t2{right:2px;top:2px;width:24px;height:24px;animation-delay:.7s}.tw.t3{right:14px;bottom:10px;width:14px;height:14px;animation-delay:1.3s}
+@keyframes twk{0%,100%{transform:scale(.55) rotate(0);opacity:.55}50%{transform:scale(1.1) rotate(18deg);opacity:1}}
+.trogrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
+.tro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.tro .cup{width:64px;height:64px;filter:drop-shadow(0 4px 6px rgba(232,150,15,.3))}
+.tro .plank{display:block;width:100%;height:7px;border-radius:4px;background:#ddd6f8;margin:-2px 0 6px}
+.sline.big .st{width:22px;height:22px}
+.sline.big .st.on{filter:drop-shadow(0 0 4px rgba(242,185,47,.65));animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.sline.big .st.on:nth-child(2){animation-delay:.08s}.sline.big .st.on:nth-child(3){animation-delay:.16s}.sline.big .st.on:nth-child(4){animation-delay:.24s}.sline.big .st.on:nth-child(5){animation-delay:.32s}.sline.big .st.on:nth-child(6){animation-delay:.4s}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:150;overflow:hidden}#confetti i{position:absolute;top:0;display:block}
+@media (prefers-reduced-motion:reduce){.tw,.sline.big .st.on{animation:none}}
 .stars{display:inline-flex;gap:3px;vertical-align:middle}
 .st{width:15px;height:15px;fill:none;stroke:#c9cfe6;stroke-width:2;stroke-linejoin:round}.st.on{fill:#f2b92f;stroke:#e0a21a}
 .sline{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
@@ -1018,6 +1034,7 @@ function drawHabits(){
   const body=$('#hbody');
   body.innerHTML=H.v==='today'?habToday():H.v==='goals'?(H.form?habForm():habGoals()):habWins();
   bindHabits();
+  if(H.v==='wins')confetti();
 }
 function habToday(){
   const H=S.hab,td=today(),date=H.date||td,M=dayMaps();
@@ -1100,17 +1117,37 @@ function habGoals(){
     <div class="row sect"><h2 class="sp" style="margin:0">Goals</h2><button class="plus" data-act="newg" aria-label="Add goal"></button></div>
     ${gs.length?gs.map(gcard).join(''):'<div class="card"><p class="m" style="margin:0">A goal has an end point, like reaching a weight or finishing 50 sessions.</p></div>'}`;
 }
+const CUP=(cls)=>`<svg class="${cls||''}" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 13H9c0 10 4.5 15 11 16M46 13h9c0 10-4.5 15-11 16" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/><path d="M16 6h32v16c0 10-7 17-16 17S16 32 16 22V6z" fill="url(#gold)" stroke="#d99512" stroke-width="1.5" stroke-linejoin="round"/><path d="M22 10v12c0 6 3 11 7 13" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><rect x="28" y="38" width="8" height="9" fill="url(#gold)"/><path d="M22 47h20l2 6H20z" fill="url(#gold)" stroke="#d99512" stroke-width="1.5" stroke-linejoin="round"/><rect x="17" y="53" width="30" height="6" rx="2" fill="#8b79df"/><path d="M32 12l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z" fill="#fff" fill-opacity=".9"/></svg>`;
+function confetti(){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const old=document.getElementById('confetti');if(old)old.remove();
+  const box=document.createElement('div');box.id='confetti';document.body.appendChild(box);
+  const cols=['#8b79df','#a99be8','#5b84d6','#f2b92f','#ffd86b','#f08fc0'],W=innerWidth,Hh=innerHeight;
+  for(let k=0;k<54;k++){
+    const e=document.createElement('i'),star=k%6===0,sz=star?14:6+Math.random()*6;
+    e.style.cssText='left:'+Math.random()*W+'px;width:'+sz+'px;height:'+(star?sz:sz*(.5+Math.random()*.8))+'px;background:'+(star?'none':cols[k%cols.length])+';border-radius:'+(k%3===0?'50%':'2px');
+    if(star)e.innerHTML='<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'"><path d="'+ICONS_STAR+'" fill="#f2b92f" stroke="#e0a21a" stroke-width="1.5"/></svg>';
+    box.appendChild(e);
+    const drift=(Math.random()-.5)*160,rot=(Math.random()-.5)*900;
+    e.animate([{transform:'translate(0,-30px) rotate(0)',opacity:1},{transform:'translate('+drift+'px,'+(Hh*(.55+Math.random()*.5))+'px) rotate('+rot+'deg)',opacity:0}],{duration:1900+Math.random()*1500,delay:Math.random()*450,easing:'cubic-bezier(.2,.65,.4,1)',fill:'forwards'});
+  }
+  setTimeout(()=>box.remove(),4200);
+}
 function habWins(){
   const M=dayMaps(),gl=goalList(),trophies=[],shelf=[];let stars=0;
   gl.forEach(g=>{
-    if(g.cur.kind==='goal'){const p=goalProg(g,M);if(p.reached)trophies.push({date:p.date,title:(p.text.replace(/^Reached [^ ]+ ?/,'')?'Goal reached '+p.text.replace(/^Reached [^ ]+ ?/,''):'Goal reached'),name:g.cur.name,type:'goal'})}
+    if(g.cur.kind==='goal'){const p=goalProg(g,M);if(p.reached){const rest=p.text.replace(/^Reached [^ ]+ ?/,'');trophies.push({date:p.date,detail:rest?'Reached '+rest:'Reached',name:g.cur.name})}}
     else{const R=runs(g,M);stars+=R.stars;if(R.stars||R.cur>0)shelf.push({g:g,R:R})}
   });
   trophies.sort((a,b)=>a.date<b.date?1:-1);shelf.sort((a,b)=>b.R.stars-a.R.stars);
-  const tr=trophies.map(t=>`<div class="hrow"><div class="wb">${TROPHY}</div><div class="sp"><b>${esc(t.name)}</b><div class="m">${esc(t.title)}</div></div><span class="m">${esc(fmtLong(t.date))}</span></div>`).join('');
-  const sh=shelf.map(x=>{const wk=x.g.cur.period==='week';return `<div class="hrow"><span class="gi">${iconSvg(iconKey(x.g.cur))}</span><div class="sp"><b>${esc(x.g.cur.name)}</b><div class="sline">${starRow(x.R.level,x.R.lad.length)}</div><div class="m">${x.R.stars} ${x.R.stars===1?'star':'stars'} earned · best streak ${x.R.best}${wk?' weeks':' days'}</div></div></div>`}).join('');
-  return `<div class="card"><div class="row" style="gap:18px"><div class="sp"><div class="big" style="font-size:34px">${stars}</div><div class="m" style="margin-top:4px">${stars===1?'star':'stars'} collected</div></div><div class="sp"><div class="big" style="font-size:34px">${trophies.length}</div><div class="m" style="margin-top:4px">${trophies.length===1?'trophy':'trophies'}</div></div></div></div>
-    <div class="card"><h2>Trophies</h2>${tr||'<p class="m" style="margin:0">Reach a goal and it lands here for good.</p>'}</div>
+  const none=!trophies.length&&!stars;
+  const tr=trophies.map(t=>`<div class="tro">${CUP('cup')}<i class="plank"></i><b>${esc(t.name)}</b><span class="m">${esc(t.detail)}</span><span class="m">${esc(fmtLong(t.date))}</span></div>`).join('');
+  const sh=shelf.map(x=>{const wk=x.g.cur.period==='week';return `<div class="hrow"><span class="gi">${iconSvg(iconKey(x.g.cur))}</span><div class="sp"><b>${esc(x.g.cur.name)}</b><div class="sline big">${starRow(x.R.level,x.R.lad.length)}</div><div class="m">${x.R.stars} ${x.R.stars===1?'star':'stars'} earned · best streak ${x.R.best}${wk?' weeks':' days'}</div></div></div>`}).join('');
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f6b93b"/><stop offset="1" stop-color="#e8960f"/></linearGradient></defs></svg>
+    <div class="card hero ${none?'dim':''}"><div class="herocup">${CUP('cup xl')}<svg class="tw t1" viewBox="0 0 24 24"><path d="${ICONS_STAR}"/></svg><svg class="tw t2" viewBox="0 0 24 24"><path d="${ICONS_STAR}"/></svg><svg class="tw t3" viewBox="0 0 24 24"><path d="${ICONS_STAR}"/></svg></div>
+      <div class="row" style="gap:18px;justify-content:center;text-align:center"><div><div class="big" style="font-size:34px">${stars}</div><div class="m" style="margin-top:2px">${stars===1?'star':'stars'}</div></div><div><div class="big" style="font-size:34px">${trophies.length}</div><div class="m" style="margin-top:2px">${trophies.length===1?'trophy':'trophies'}</div></div></div>
+      ${none?'<p class="m" style="margin:12px 0 0;text-align:center">Your trophy room is waiting. Keep a habit going or reach a goal.</p>':''}</div>
+    <div class="card"><h2>Trophies</h2>${tr?`<div class="trogrid">${tr}</div>`:'<p class="m" style="margin:0">Reach a goal and it lands here for good.</p>'}</div>
     <div class="card"><h2>Stars</h2>${sh||'<p class="m" style="margin:0">Keep a habit going to earn your first star: 2 weeks for a weekly habit, 7 days for a daily one.</p>'}</div>`;
 }
 const newForm=kind=>({id:null,icon:null,kind:kind,name:'',period:'day',target:3,source:'manual',comparator:'<=',threshold:'',from:today()});
