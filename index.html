@@ -177,6 +177,7 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .stars{display:inline-flex;gap:3px;vertical-align:middle}
 .st{width:15px;height:15px;fill:none;stroke:#c9cfe6;stroke-width:2;stroke-linejoin:round}.st.on{fill:#f2b92f;stroke:#e0a21a}
 .sline{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.stepin{width:130px;padding:7px 10px;font-size:14px}
 .gbar.thin{height:6px;margin-top:6px}
 .wb.gold{background:#fdf1d3}.wb.gold .st{width:20px;height:20px}
 .sect{margin:18px 2px 10px}.sect:first-child{margin-top:4px}
@@ -989,7 +990,7 @@ function describe(d){
     return 'Mark done yourself';
   }
   const per=wk?weekTarget(d)+'× per week':'Every day';
-  if(d.source==='steps')return per+' · at least '+nf(t)+' steps';
+  if(d.source==='steps')return per+(t===''?' · log your steps':' · at least '+nf(t)+' steps');
   if(d.source==='sessions')return per+' · training session';
   if(d.source==='weight')return per+' · log your weight';
   return per;
@@ -1025,7 +1026,7 @@ function habToday(){
     const wk=weekStartOf(date),cnt=weekly?weekCount(g,wk,M):0,tg=weekly?weekTarget(d):0;
     const ok=weekly?(m.met||cnt>=tg):m.met;if(ok)done++;
     const bits=[];
-    if(d.source==='steps')bits.push(m.val===undefined?'No steps logged':nf(m.val)+' of '+nf(num(d.threshold))+' steps');
+    if(d.source==='steps')bits.push(m.val===undefined?'No steps logged':nf(m.val)+(num(d.threshold)===''?' steps':' of '+nf(num(d.threshold))+' steps'));
     else if(d.source==='sessions')bits.push(m.val?m.val+(m.val>1?' sessions':' session'):(M.rest(date)?'Rest day':'No session yet'));
     else if(d.source==='weight')bits.push(m.val===undefined?'Not logged yet':wShow(m.val)+' '+wU());
     if(R.cur>0)bits.push(R.cur+(weekly?'-week':'-day')+' streak');
@@ -1033,7 +1034,7 @@ function habToday(){
     const unit=weekly?(R.next-R.cur===1?'week':'weeks'):(R.next-R.cur===1?'day':'days');
     const star=`<div class="sline">${starRow(R.level,R.lad.length)}${R.next&&R.cur>0?`<span class="m">${R.next-R.cur} ${unit} to next star</span>`:(!R.next?'<span class="m">All stars earned</span>':'')}</div>${R.next&&R.cur>0?`<div class="gbar thin"><i style="width:${Math.round((R.cur-R.prev)/(R.next-R.prev)*100)}%"></i></div>`:''}`;
     return `<div class="hrow"><button class="chk ${m.met?'on':''} ${auto?'auto':''}" data-act="tog" data-g="${esc(g.id)}" ${auto?'disabled':''} aria-label="${esc(d.name)}, ${m.met?'done':'not done'}">${CHECK}</button>
-      <div class="sp"><b>${esc(d.name)}</b><div class="m">${esc(bits.join(' · '))}</div>${star}</div>${weekly?`<span class="pillcnt ${cnt>=tg?'ok':''}">${cnt}/${tg} this week</span>`:''}</div>`}).join('');
+      <div class="sp"><b>${esc(d.name)}</b><div class="m">${esc(bits.join(' · '))}</div>${d.source==='steps'?`<div class="sline"><input class="stepin" inputmode="numeric" data-steps="1" placeholder="Enter steps" aria-label="Steps for this day" value="${m.val===undefined?'':esc(m.val)}"></div>`:''}${star}</div>${weekly?`<span class="pillcnt ${cnt>=tg?'ok':''}">${cnt}/${tg} this week</span>`:''}</div>`}).join('');
   const C=2*Math.PI*34,off=C*(1-(hs.length?done/hs.length:0));
   return `<div class="card">${nav}<div class="row" style="gap:16px"><svg class="ring" viewBox="0 0 80 80" role="img" aria-label="${done} of ${hs.length} done"><circle cx="40" cy="40" r="34" fill="none" stroke="#e8edfa" stroke-width="9"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fg)">${done}/${hs.length}</text></svg>
     <div class="sp"><div class="big" style="font-size:26px">${done===hs.length?'All done':done+' of '+hs.length+' done'}</div><div class="m" style="margin-top:4px">${date===td?'today':esc(fmtFull(date))}</div></div></div></div>
@@ -1113,9 +1114,9 @@ const editForm=g=>{const d=g.cur;return {id:g.id,paused:d.status==='paused',icon
   threshold:d.source==='weight'?String(wShow(d.threshold)):String(d.threshold==null?'':d.threshold),from:today()}};
 function habForm(){
   const F=S.hab.form,isH=F.kind==='habit',isNew=!F.id;
-  const srcs=isH?[['manual','I check it off'],['steps','Steps per day'],['sessions','Training session'],['weight','Log my weight']]:[['manual','I mark it done'],['weight','Weight'],['sessions','Number of sessions']];
+  const srcs=isH?[['manual','I check it off'],['steps','Log my steps'],['sessions','Training session'],['weight','Log my weight']]:[['manual','I mark it done'],['weight','Weight'],['sessions','Number of sessions']];
   const needTh=(isH&&F.source==='steps')||(!isH&&(F.source==='weight'||F.source==='sessions'));
-  const thLab=F.source==='steps'?'Steps per day':F.source==='weight'?`Goal weight (${wU()})`:'Sessions to complete';
+  const thLab=F.source==='steps'?'Daily step goal (optional, leave empty to just log steps)':F.source==='weight'?`Goal weight (${wU()})`:'Sessions to complete';
   return `<div class="card"><div class="row"><h2 class="sp" style="margin:0">${isNew?'New '+(isH?'habit':'goal'):'Edit '+(isH?'habit':'goal')}</h2><button class="btn sm ghost" data-act="fcancel">Cancel</button></div>
     ${isNew?`<div class="seg" style="margin:12px 0 4px"><button data-act="fk" data-v="habit" class="${isH?'on':''}">Habit</button><button data-act="fk" data-v="goal" class="${isH?'':'on'}">Goal</button></div>`:'<p class="sub" style="margin:8px 0 0">Changes apply from today. Earlier days keep how they were counted.</p>'}
     <label class="f" for="gname" style="margin-top:12px">Name</label><input id="gname" value="${esc(F.name)}" placeholder="${isH?'e.g. Stretch for 10 minutes':'e.g. Reach 80 kg'}">
@@ -1146,7 +1147,8 @@ async function saveHab(){
   let th='';
   if((isH&&F.source==='steps')||(!isH&&(F.source==='weight'||F.source==='sessions'))){
     const n=num(F.threshold);
-    if(F.source==='weight'){const kg=n===''?'':wRaw(n);if(kg===''||kg<20||kg>400){toast('Enter a goal weight in '+wU(),true);return}th=kg}
+    if(isH&&F.source==='steps'){if(F.threshold.trim()!==''&&(n===''||n<1)){toast('Enter a step goal like 8000, or leave it empty',true);return}th=n===''?'':n}
+    else if(F.source==='weight'){const kg=n===''?'':wRaw(n);if(kg===''||kg<20||kg>400){toast('Enter a goal weight in '+wU(),true);return}th=kg}
     else if(n===''||n<1){toast(F.source==='steps'?'Enter a step count, for example 8000':'Enter how many sessions',true);return}
     else th=n;
   }
@@ -1159,6 +1161,13 @@ function bindHabits(){
   const body=$('#hbody'),H=S.hab,F=()=>H.form;
   const rerender=()=>{readForm();drawHabits()};
   if(F()){bindDate('gfrom',null,v=>{F().from=v});const s=$('#gsrc');if(s)s.onchange=()=>{readForm();F().source=s.value;drawHabits()};const c=$('#gcmp');if(c)c.onchange=()=>{F().comparator=c.value}}
+  body.onchange=async e=>{
+    const inp=e.target.closest('input[data-steps]');if(!inp)return;
+    const n=num(inp.value),date=H.date||today();
+    if(n===''||n<0||n>100000){toast('Enter your steps for the day, for example 8200',true);drawHabits();return}
+    const row={date:date,created_at:today(),weight_kg:'',steps:Math.round(n),kcal_complete:'',note:''};S.daily.push(row);drawHabits();
+    try{await store.append('Daily',[row])}catch(err){S.daily=S.daily.filter(r=>r!==row);drawHabits();toast('Could not save: '+(err.message||err),true)}
+  };
   body.onclick=async e=>{
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act;
     if(act==='tog'){
