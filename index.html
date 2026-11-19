@@ -1047,7 +1047,7 @@ function habWins(){
   return `<div class="card"><h2>Wins</h2>${w.length?w.map(winRow).join(''):'<p class="m" style="margin:0">Your wins show up here: reaching a goal or building a streak.</p>'}</div>`;
 }
 const newForm=kind=>({id:null,icon:null,kind:kind,name:'',period:'day',target:3,source:'manual',comparator:'<=',threshold:'',from:today()});
-const editForm=g=>{const d=g.cur;return {id:g.id,icon:ICONS[d.tag]?d.tag:null,kind:d.kind,name:d.name,period:d.period||'day',target:Number(d.target)||3,source:d.source||'manual',comparator:d.comparator||'<=',
+const editForm=g=>{const d=g.cur;return {id:g.id,paused:d.status==='paused',icon:ICONS[d.tag]?d.tag:null,kind:d.kind,name:d.name,period:d.period||'day',target:Number(d.target)||3,source:d.source||'manual',comparator:d.comparator||'<=',
   threshold:d.source==='weight'?String(wShow(d.threshold)):String(d.threshold==null?'':d.threshold),from:today()}};
 function habForm(){
   const F=S.hab.form,isH=F.kind==='habit',isNew=!F.id;
@@ -1066,7 +1066,9 @@ function habForm(){
     ${isNew?`<label class="f" for="gfrom" style="margin-top:12px">Starts on</label>${dateInput('gfrom',F.from)}`:''}
     <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn" data-act="fsave">Save</button>
       ${!isNew&&!isH&&F.source==='manual'?'<button class="btn ghost" data-act="fdone">Mark as done</button>':''}
-      ${!isNew?'<button class="plain" data-act="farch" style="margin-left:auto">Archive</button>':''}</div></div>`;
+      ${!isNew&&isH?`<button class="btn ghost" data-act="fpause">${F.paused?'Resume':'Pause'}</button>`:''}
+      ${!isNew?'<button class="plain" data-act="farch" style="margin-left:auto">Archive</button>':''}</div>
+      ${!isNew&&isH?`<p class="m" style="margin:10px 0 0">${F.paused?'Paused: it is hidden from Today and your streak stays frozen. Resume whenever you are ready.':'Pause for illness or travel. Your streak stays frozen instead of breaking.'}</p>`:''}</div>`;
 }
 async function putGoal(def,over){
   const row=Object.assign({goal_id:def.goal_id,valid_from:today(),name:def.name,kind:def.kind,period:def.period,target:def.target,source:def.source,comparator:def.comparator,threshold:def.threshold,tag:def.tag||'',status:def.status,done_date:def.done_date||''},over);
@@ -1112,6 +1114,11 @@ function bindHabits(){
     else if(act==='fp'){readForm();F().period=b.dataset.v;drawHabits()}
     else if(act==='ft'){readForm();F().target=Number(b.dataset.v);drawHabits()}
     else if(act==='fsave')saveHab();
+    else if(act==='fpause'){
+      const g=goalList().find(x=>x.id===F().id);if(!g)return;
+      const was=F().paused;try{await putGoal(g.cur,{status:was?'active':'paused'});H.form=null;drawHabits();toast(was?'Resumed':'Paused')}
+      catch(err){toast('Could not save: '+(err.message||err),true)}
+    }
     else if(act==='farch'||act==='fdone'){
       const g=goalList().find(x=>x.id===F().id);if(!g)return;
       try{await putGoal(g.cur,act==='fdone'?{status:'done',done_date:today()}:{status:'archived'});H.form=null;drawHabits();toast(act==='fdone'?'Marked as done':'Archived')}
