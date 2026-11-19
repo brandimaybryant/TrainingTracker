@@ -151,7 +151,7 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .switch.on::after{transform:translateX(20px)}
 .card.link{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.card.link:active{transform:scale(.985)}
 .go{width:20px;height:20px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.stats.s2{grid-template-columns:repeat(2,1fr)}.stats i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
+.stats.s1{grid-template-columns:1fr}.stats.s2{grid-template-columns:repeat(2,1fr)}.stats i{display:block;font-style:normal;font-size:11px;color:var(--mut);margin-top:2px}
 .lbox{width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 8px 30px rgba(60,70,130,.22);display:flex;align-items:center;justify-content:center}
 #loader{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(233,238,251,.35);opacity:0;pointer-events:none;transition:opacity .15s}
 #loader.show{pointer-events:auto;opacity:1;transition:opacity .18s .15s}
@@ -728,18 +728,22 @@ function drawHome(){
     const cls=did?'done':rest?'rest':'';
     return `<div class="wd ${d===td?'today':''}"><div>${DAYS[new Date(d+'T12:00:00').getDay()]}</div><div class="dot ${cls} ${d===td?'now':''}">${did?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':''}</div><div>${pl&&!rest?esc(pl.type):''}</div></div>`;
   }).join('');
-  const sumFor=days=>{if(!last)return null;const w=pts.filter(p=>p.date>=addDays(td,-days));if(w.length<2)return null;return {ch:r1(last.v-w[0].v),f:w[0]}};
-  const tile=(lab,days)=>{const x=sumFor(days);
-    return `<div><b>${x?(x.ch>0?'+':'')+x.ch+' '+wU():'–'}</b><span>${lab}</span><i>${x?'from '+x.f.v+' on '+esc(fmtLong(x.f.date)):'not enough entries'}</i></div>`};
-  let six=last?pts.filter(p=>p.date>=addDays(td,-183)):[];if(last&&!six.length)six=[last];
+  /* windows cascade: the first window with at least 5 entries is the left tile, the next longer one the right tile and the chart */
+  const LAD=[['3 months',91],['6 months',183],['1 year',365],['2 years',730],['3 years',1095],['All time',null]];
+  const inWin=r=>r[1]===null?pts:pts.filter(p=>p.date>=addDays(td,-r[1]));
+  const ia=LAD.findIndex(r=>inWin(r).length>=5);
+  const wins2=ia<0?(pts.length>=2?[['All '+pts.length+' entries',null]]:[]):[LAD[ia]].concat(ia<LAD.length-1?[LAD[ia+1]]:[]);
+  const tile=r=>{const w=inWin(r),f=w[0],ch=w.length>1?r1(last.v-f.v):null,lab=r[1]===null?r[0]:'Last '+r[0];
+    return `<div><b>${ch===null?'–':(ch>0?'+':'')+ch+' '+wU()}</b><span>${lab}</span><i>${ch===null?'not enough entries':'from '+f.v+' on '+esc(fmtLong(f.date))}</i></div>`};
+  const chartPts=wins2.length?inWin(wins2[wins2.length-1]):[];
   const winsTop=widgetOn('wins')?allWins().slice(0,3):[];
   const arrow='<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   a.innerHTML=`${HAS_GAS?'':'<div class="demo">Demo data, not connected to your Sheet</div>'}
   <div class="row"><h1 class="sp">Home</h1><button class="roundbtn" id="gear" aria-label="Settings">${GEAR}</button></div><p class="sub">${new Date().toLocaleDateString('en-GB',{weekday:'long'})}, ${fmtFull(td)}</p>
   ${widgetOn('weight')?`<div class="card link" data-go="progress:weight" role="link" tabindex="0" aria-label="Weight, open progress"><div class="row"><h2 class="sp" style="margin:0 0 6px">Weight</h2>${arrow}</div>
       ${last?`<div class="big">${last.v}<span class="unit">${wU()}</span></div><div class="m" style="margin-top:4px">${last.date===td?'Today':fmtLong(last.date)}${pts.length>1?` · ${(r1(last.v-pts[pts.length-2].v)>0?'+':'')}${r1(last.v-pts[pts.length-2].v)} ${wU()} since previous`:''}</div>
-      <div class="stats s2">${tile('Last 3 months',91)}${tile('Last 6 months',183)}</div>
-      ${six.length>1?lineChart(six,{label:'Weight, last 6 months',h:130}):''}`:'<div class="m">No weight logged yet. Tap to add your first entry in Progress.</div>'}</div>`:''}
+      ${wins2.length?`<div class="stats ${wins2.length>1?'s2':'s1'}">${wins2.map(tile).join('')}</div>`:''}
+      ${chartPts.length>1?lineChart(chartPts,{label:'Weight over time',h:130}):''}`:'<div class="m">No weight logged yet. Tap to add your first entry in Progress.</div>'}</div>`:''}
   ${widgetOn('week')?`<div class="card link" data-go="train" role="link" tabindex="0" aria-label="This week, open training plan"><div class="row"><h2 class="sp" style="margin:0">This week</h2><span class="m">${done} of ${planned} sessions</span>${arrow}</div><div class="weekdots">${dots}</div></div>`:''}
   ${widgetOn('wins')?`<div class="card link" data-go="habits:wins" role="link" tabindex="0" aria-label="Latest wins, open habits"><div class="row"><h2 class="sp" style="margin:0">Latest wins</h2>${arrow}</div>${winsTop.length?winsTop.map(winRow).join(''):'<p class="m" style="margin:10px 0 0">Reach a goal or build a streak and it shows up here.</p>'}</div>`:''}`;
   $('#gear').onclick=()=>{S.hview='settings';draw();scrollTo(0,0)};
