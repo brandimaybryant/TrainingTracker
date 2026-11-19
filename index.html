@@ -165,6 +165,7 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .pb .fill{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:999px}
 .pb .fill.over{background:var(--ok)}
 .pb .n{display:block;font-size:12px;font-weight:700;color:var(--fg);margin-bottom:3px}
+.pm{display:flex;gap:5px;margin-top:6px}.pm>div{text-align:center;font-size:11px;color:var(--mut);border-top:2px solid #dfe5f5;padding-top:4px;border-radius:2px}
 .pb .cur .track{box-shadow:0 0 0 3px var(--acc-soft)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom));background:var(--fg);color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:14px;z-index:20;max-width:90vw}
 .toast.err{background:var(--bad)}
@@ -806,6 +807,9 @@ function progLifts(){
     <div class="card"><h2>Recent sessions</h2>${list}</div>`;
 }
 
+const wsOff=()=>weekStart()===0?4:3; // days from week start to its Thursday
+function isoWeek(d){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+3-((t.getDay()+6)%7)); // Thursday of this ISO week
+  const j=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-j)/864e5-3+((j.getDay()+6)%7))/7)}
 function progWeeks(){
   const ws=weekStart(),now=new Date(),back=(now.getDay()-ws+7)%7;
   const cur=iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-back));
@@ -819,12 +823,18 @@ function progWeeks(){
     const fullPlanned=(()=>{let p=0;for(let k=0;k<7;k++){const d=addDays(w,k),vf=versionInForce(d);if(vf&&planFor(vf)[new Date(d+'T12:00:00').getDay()].type!=='Rest')p++}return p})();
     tot+=done;totPl+=fullPlanned;
     const target=fullPlanned||Math.max(done,1),pct=Math.min(100,Math.round(done/target*100));
-    const dt=new Date(w+'T12:00:00'),mon=pad(dt.getMonth()+1)+'.',prevMon=i?pad(new Date(weeks[i-1]+'T12:00:00').getMonth()+1)+'.':'';
-    return `<div class="${w===cur?'cur':''}"><span class="n">${done||''}</span><div class="track"><div class="fill ${done>target?'over':''}" style="height:${pct}%;${pct===0?'display:none':''}"></div></div>${dt.getDate()}.<br>${mon!==prevMon?mon:'&nbsp;'}</div>`;
+    const dt=new Date(w+'T12:00:00'),kw=isoWeek(addDays(w,wsOff()));
+    return `<div class="${w===cur?'cur':''}"><span class="n">${done||''}</span><div class="track"><div class="fill ${done>target?'over':''}" style="height:${pct}%;${pct===0?'display:none':''}"></div></div>${kw}</div>`;
   }).join('');
+  const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],runs=[];
+  weeks.forEach(w=>{const t=new Date(addDays(w,wsOff())+'T12:00:00'),k=t.getFullYear()+'-'+t.getMonth();
+    if(runs.length&&runs[runs.length-1].k===k)runs[runs.length-1].n++;else runs.push({k:k,n:1,m:t.getMonth(),y:t.getFullYear()})});
+  const curY=new Date().getFullYear();
+  const monthRuns=runs.map(r=>`<div style="flex:${r.n}"><span>${MN[r.m]}${r.y!==curY?' ’'+String(r.y).slice(2):''}</span></div>`).join('');
   const thisDone=(()=>{const ds=new Set();sess.forEach(x=>{const d=x.split('|')[0];if(d>=cur&&d<=addDays(cur,6))ds.add(x)});return ds.size})();
-  return `<div class="card"><h2>Sessions per week</h2><p class="m" style="margin:-4px 0 0">Filled bar = sessions done compared with your plan. Last 12 weeks.</p>
+  return `<div class="card"><h2>Sessions per week</h2><p class="m" style="margin:-4px 0 0">Filled bar = sessions done compared with your plan. Last 12 weeks, by calendar week.</p>
     <div class="pb">${cols}</div>
+    <div class="pm">${monthRuns}</div>
     <div class="stats"><div><b>${thisDone}</b><span>This week</span></div><div><b>${r1(tot/12)}</b><span>Weekly average</span></div><div><b>${tot}</b><span>Last 12 weeks</span></div></div></div>`;
 }
 
