@@ -1088,7 +1088,7 @@ function habToday(){
   if(!hs.length)return `<div class="card">${nav}<p class="m" style="margin:0 0 12px">No habits yet. Add what you want to do every day or a few times a week.</p><button class="btn" data-act="newh">Add a habit</button></div>`;
   let done=0;
   const rows=hs.map(g=>{
-    const d=defAt(g,date),m=metOn(d,date,M),R=runs(g,M),weekly=d.period==='week',auto=d.source!=='manual';
+    const d=defAt(g,date),m=metOn(d,date,M),R=runs(g,M),weekly=d.period==='week',auto=d.source!=='manual',food=(d.source||'').indexOf('food_')===0;
     const wk=weekStartOf(date),cnt=weekly?weekCount(g,wk,M):0,tg=weekly?weekTarget(d):0;
     const ok=weekly?(m.met||cnt>=tg):m.met;if(ok)done++;
     const bits=[];
@@ -1100,7 +1100,7 @@ function habToday(){
     else if(!bits.length)bits.push(describe(d));
     const unit=weekly?(R.next-R.cur===1?'week':'weeks'):(R.next-R.cur===1?'day':'days');
     const star=`<div class="sline">${starRow(R.level,R.lad.length)}${R.next&&R.cur>0?`<span class="m">${R.next-R.cur} ${unit} to next star</span>`:(!R.next?'<span class="m">All stars earned</span>':'')}</div>${R.next&&R.cur>0?`<div class="gbar thin"><i style="width:${Math.round((R.cur-R.prev)/(R.next-R.prev)*100)}%"></i></div>`:''}`;
-    return `<div class="hrow"><button class="chk ${m.met?'on':''} ${auto?'auto':''}" data-act="tog" data-g="${esc(g.id)}" ${auto?'disabled':''} aria-label="${esc(d.name)}, ${m.met?'done':'not done'}">${CHECK}</button>
+    return `<div class="hrow"><button class="chk ${m.met?'on':''} ${auto&&!food?'auto':''}" data-act="${food?'gofood':'tog'}" data-g="${esc(g.id)}" data-meal="${food?esc(d.source.slice(5)):''}" ${auto&&!food?'disabled':''} aria-label="${esc(d.name)}, ${m.met?'done':'not done'}${food?'. Opens Food to log it':''}">${CHECK}</button>
       <div class="sp"><b>${esc(d.name)}</b><div class="m">${esc(bits.join(' · '))}</div>${d.source==='steps'?`<div class="sline"><input class="stepin" inputmode="numeric" data-steps="1" placeholder="Enter steps" aria-label="Steps for this day" value="${m.val===undefined?'':esc(m.val)}"></div>`:''}${star}</div>${weekly?`<span class="pillcnt ${cnt>=tg?'ok':''}">${cnt}/${tg} this week</span>`:''}</div>`}).join('');
   const C=2*Math.PI*34,off=C*(1-(hs.length?done/hs.length:0));
   return `<div class="card">${nav}<div class="row" style="gap:16px"><svg class="ring" viewBox="0 0 80 80" role="img" aria-label="${done} of ${hs.length} done"><circle cx="40" cy="40" r="34" fill="none" stroke="#e8edfa" stroke-width="9"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fg)">${done}/${hs.length}</text></svg>
@@ -1257,6 +1257,7 @@ function bindHabits(){
   };
   body.onclick=async e=>{
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act;
+    if(act==='gofood'){S.fd={date:H.date||today(),form:Object.assign(newFood(),{meal:b.dataset.meal})};S.tab='food';draw();scrollTo(0,0);return}
     if(act==='tog'){
       const g=goalList().find(x=>x.id===b.dataset.g),date=H.date||today(),M=dayMaps(),d=defAt(g,date),on=metOn(d,date,M).met;
       const row={date:date,created_at:today(),goal_id:g.id,value:on?0:1};S.glog.push(row);drawHabits();
