@@ -66,7 +66,7 @@ nav button.on span{opacity:1;color:var(--fg);transition-delay:.15s}
 .tag.rest{background:#eef0f6;color:var(--mut)}
 .ex{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:15px}
 .ex .d{color:var(--mut);white-space:nowrap;font-size:14px}
-.exgif{width:60px;height:60px;border-radius:14px;object-fit:cover;flex:none;margin-right:12px;cursor:pointer;background:#fff;border:1px solid var(--line,#e6e3f7)}
+.exgif{width:60px;height:60px;border-radius:14px;object-fit:contain;flex:none;margin-right:12px;cursor:pointer;background:#fff;border:1px solid var(--line,#e6e3f7)}
 .exgif.big{display:block;width:100%;max-width:260px;height:auto;aspect-ratio:1;margin:12px auto 2px;margin-right:auto;cursor:zoom-out}
 
 .seg{display:flex;background:#fff;border-radius:var(--r-pill);padding:4px;gap:4px}
@@ -549,7 +549,7 @@ const wRaw=n=>imp()?Math.round(n/KG*100)/100:n;
 const dRaw=n=>imp()?Math.round(n/MI*1000)/1000:n;
 const unitLabel=u=>u==='kg'?wU():u==='km'?dU():u;
 const GIFBASE='https://raw.githubusercontent.com/brandimaybryant/TrainingTracker/main/gifs/';
-const EXGIF={'Superman Back Extension':'superman','V-Sit Fly Combo':'vsit-fly','Forearm Plank':'forearm-plank','Side-Crunch':'side-crunch'};
+const EXGIF={'Superman Back Extension':'superman','V-Sit Fly Combo':'vsit-fly','Forearm Plank':'forearm-plank','Side-Crunch':'side-crunch','Dumbbell Body Weight Squat':'db-bodyweight-squat','Barbell Stiff-Legged Deadlift':'bb-stiff-deadlift','Body Weight Bulgarian Split-Squat':'bw-bulgarian-split-squat','Dumbbell Hip Thrust':'db-hip-thrust'};
 const gifOf=n=>EXGIF[n]?GIFBASE+EXGIF[n]+'.gif':'';
 function kindOf(name,type){const e=S.ex.find(x=>x.name===name);return e?e.kind:(isTimed(type)?'cardio':'weights')}
 function mkItem(p,type){
